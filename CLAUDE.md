@@ -1,5 +1,39 @@
 # Hinweise für Claude
 
+## Überblick
+
+Domain `yourloops`, Karten `custom:pebs-yourloops-meldungen-karte` und `custom:pebs-yourloops-daten-karte`,
+Daten in `<config>/yourloops/`. Nur Anzeige und Auswertung.
+
+- Abruf alle 5 Minuten: aktuelle Werte, Summen, Statistik, Wechsel, Modi, Therapie-Einstellungen, Reservoir-Schätzung.
+- Anmeldung mit E-Mail-Code und Sperrschutz, auf Wunsch Weitergabe an Nightscout.
+- Meldungen dauerhaft gesammelt, mit Suche, Statistiken und Diagrammen.
+- Dienst `daten` ist die Quelle für peBs Diabetes-Live-Auswertung (`yourloops.daten`) – ändern sich Felder, dort mitziehen.
+
+## Thema → Datei
+
+Zuerst hier nachsehen und nur die genannten Dateien öffnen. Pfade unter `custom_components/yourloops/`. „Einstieg“ sind Klassen und Funktionen
+zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick und Tabelle mitpflegen.
+
+| Thema | Dateien | Einstieg |
+| --- | --- | --- |
+| Ablauf, Abruf, Dienste, Push | `kern.py` | `YourLoopsKern`, `_takt`, `_push` |
+| Anmeldung, E-Mail-Code, Sperrschutz | `kern.py`, `netz.py` | `_zugang`, `_sperren`, `auth` |
+| Zugriff auf YourLoops und Nightscout | `netz.py` | `api_get`, `ns` |
+| Auswertung der Daten | `logik.py` | `kern` |
+| Sammlung der Meldungen und Wechsel | `archiv.py` | `mischen`, `liste` |
+| Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
+| Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
+| Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
+| Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
+| Karten ausliefern | `karte.py` | `async_registrieren` |
+| Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_diagramme`, `_tabelle`, `_kennzahlen` |
+| Karte Daten: Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_jetzt`, `_heute`, `_statistik`, `_technik` |
+
+Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz bei der Anmeldung darf nicht umgangen werden.
+
+Tests: `python -m pytest -q tests`.
+
 ## Versionsnummern und Releases
 
 - Jede Änderung an `custom_components/` bekommt eine neue Versionsnummer `x.y.z`: Fehlerbehebung → z, neue Funktion → y, große Umstellung → x.
