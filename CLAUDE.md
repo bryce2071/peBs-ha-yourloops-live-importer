@@ -119,7 +119,8 @@ Tests: `python -m pytest -q tests`.
   sich bei Android nur am Handy wählen, nicht aus Home Assistant.
 - **Laute Stufe** (`laut_art`): `ton` = eigener Alarm-Kanal, `ansage` = dazu TTS mit `media_stream: alarm_stream`, `wecker` =
   Kanal `alarm_stream` (derselbe Ton wie bei den Medikamenten).
-- **Grenze:** Ohne neue Daten von YourLoops merkt der Alarm nichts, das steht auch in der Karte. Tests: `tests/test_loop_alarm.py`.
+- **Grenze:** Ohne neue Daten von YourLoops merkt der Alarm nichts, das steht auch in der Karte. Diesen Fall meldet der „peBs
+  Zugangs-Alarm“ (nach 30 Minuten, siehe „Code-Feld und Alarm in Home Assistant“) – hier nicht noch einmal einbauen. Tests: `tests/test_loop_alarm.py`.
 
 ## Bildansicht der Karten (seit 3.4.0)
 
