@@ -313,10 +313,9 @@ class YourLoopsKern:
     # ------------------------------------------------------------------ Gerät und Parameter-Sensoren
 
     def geraet_info(self) -> DeviceInfo:
-        info = DeviceInfo(identifiers={(DOMAIN, GERAET_ID)}, name=NAME, manufacturer=HERSTELLER, model=MODELL)
-        if self.sw_version:
-            info["sw_version"] = self.sw_version
-        return info
+        # Alles beim Anlegen angeben: nachträgliches Setzen mit eckigen Klammern entfällt mit Home Assistant 2027.12
+        version = {"sw_version": self.sw_version} if self.sw_version else {}
+        return DeviceInfo(identifiers={(DOMAIN, GERAET_ID)}, name=NAME, manufacturer=HERSTELLER, model=MODELL, **version)
 
     @staticmethod
     def _sw_version(ein: dict[str, Any] | None, z: dict[str, Any] | None) -> str | None:

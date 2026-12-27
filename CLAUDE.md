@@ -57,3 +57,7 @@ Tests: `python -m pytest -q tests`.
   `_dubletteFrageHtml` (dort in der CLAUDE.md: „Dubletten ab“).
 - Diese Regel ist hier nur festgehalten. Was es in dieser Integration schon gegen Doppeltes gibt, steht oben; bei der
   nächsten passenden Änderung angleichen. Verlangt eine Regel oben ausdrücklich ein OK vor dem Löschen, vorher fragen.
+
+## Home-Assistant-Schnittstellen
+
+- **Geräte-Angaben:** `DeviceInfo` vollständig beim Anlegen füllen, nie nachträglich mit `info["…"] = …` (entfällt mit Home Assistant 2027.12).
