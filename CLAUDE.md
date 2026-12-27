@@ -28,7 +28,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
 | Karten ausliefern | `karte.py` | `async_registrieren` |
 | Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_diagramme`, `_tabelle`, `_kennzahlen` |
-| Karte Daten: Kopf mit Aktualisieren-Knopf, Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_kopf`, `_abrufen`, `_jetzt`, `_heute`, `_statistik`, `_technik` |
+| Karte Daten: Kopf mit Aktualisieren-Knopf, Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_kopf`, `_abrufen`, `PebsAktualisieren` (gemeinsamer Baustein aller peBs-Karten, unverändert lassen), `_jetzt`, `_heute`, `_statistik`, `_technik` |
 
 Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz bei der Anmeldung darf nicht umgangen werden.
 

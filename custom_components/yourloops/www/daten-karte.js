@@ -18,7 +18,7 @@
   const STATUS = { ok: "Verbunden", code_noetig: "Code nötig", anmeldung_noetig: "Anmeldung nötig", anmeldung_fehlgeschlagen: "Anmeldung fehlgeschlagen", keine_zugangsdaten: "Zugangsdaten fehlen", kein_patient: "Kein Patient freigegeben", kein_zugriff: "Kein Zugriff", fehler: "Fehler" };
 
   const HILFE = {
-    jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, danach steht dort das Ergebnis. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
+    jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht, wann zuletzt aktualisiert wurde und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
       "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. Grau heißt: Der Wert ist älter als 20 Minuten.",
       "<b>Loop:</b> grün = läuft, orange = nicht in Betrieb (dann läuft die Sicherheitsbasalrate) mit der Zeit seit dem Umschalten.",
       "<b>Insulin aktiv (DBLG1)</b> ist der Stand beim letzten Bolus und kann deshalb älter sein; Nightscout rechnet laufend selbst.",
@@ -56,10 +56,9 @@
   .leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px;margin-top:7px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
   .b1{background:#a31515}.b2{background:#e57373}.b3{background:#43a047}.b4{background:#ffb74d}.b5{background:#ef6c00}.i1{background:var(--blau)}.i2{background:var(--lila)}
   .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:2px 4px}.kopf h2{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:500;--mdc-icon-size:24px}
-  .kopf .rechts{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2);text-align:right}.kopf .gut{color:var(--gruen);font-weight:500}.kopf .schlecht{color:var(--rot);font-weight:500}
-  .kopf button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--rand);border-radius:99px;background:var(--fl);color:var(--primary-color);font:inherit;font-weight:500;cursor:pointer;--mdc-icon-size:20px}
-  .kopf button:active{transform:scale(.95)}.kopf button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}.kopf button[aria-busy=true]{cursor:progress;opacity:.85}
-  .kopf button[aria-busy=true] ha-icon{animation:dreh 1s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
+  .kopf .rechts{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 10px;font-size:13px;color:var(--t2);text-align:right}.kopf .schlecht{color:var(--rot);font-weight:500}
+  .kopf button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:7px 11px;border:1px solid var(--rand);border-radius:10px;background:transparent;color:var(--primary-text-color);font:inherit;font-size:14px;cursor:pointer;--mdc-icon-size:18px}
+  .kopf button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
   /* Glukose */
   .held{color:#fff;border:0;overflow:hidden;background:linear-gradient(125deg,#1b7a3d,#35a85c)}
   .held.f-orange{background:linear-gradient(125deg,#b34700,#e2761b)}.held.f-dunkel{background:linear-gradient(125deg,#8f2408,#cf471a)}.held.f-rot{background:linear-gradient(125deg,#8e1515,#cf3636)}.held.f-grau{background:linear-gradient(125deg,#4a5058,#6d747c)}
@@ -92,18 +91,296 @@
   .klein{font-size:12px;color:var(--t2)}
   @container (max-width:600px){.jetztk{grid-template-columns:repeat(2,minmax(0,1fr))}.jetztk .k{padding:11px}.jetztk .n{font-size:13px;flex-wrap:wrap;gap:8px}.jetztk .n small{margin-left:0;flex-basis:100%;text-align:left}.jetztk .w{font-size:21px;line-height:28px}.essen span{min-width:44px}.jetztk .drei{gap:3px}.jetztk .drei div{padding:5px 1px}.jetztk .drei b{font-size:14px}.jetztk .drei span{font-size:10.5px}.jetztk .urteil{font-size:11.5px}.jetztk .unter{flex-wrap:wrap}}`;
 
+  // ------------------------------------------------------------------ Animierter Aktualisieren-Knopf (gleich in allen peBs-Karten)
+  // Knöpfe, die Daten neu holen, tragen data-pebs-ak. Gedrückt dreht sich das ⟳, ein Lichtstreifen läuft über den Knopf und
+  // dort steht „Wird aktualisiert …“; danach steht kurz „Aktualisiert“ mit ✓ (grün) oder „Nicht aktualisiert“ (rot, Grund
+  // darunter). Läuft eine Aktualisierung im Hintergrund (Zeitplan, anderes Gerät), setzt die Karte data-pebs-ak="laeuft" –
+  // dann dreht sich der Knopf ebenso (ohne ✓ am Ende). Der Zustand hängt am Merkmal des Knopfs (Aktion,
+  // Kennung, Beschriftung) und übersteht das Neuzeichnen der Karte; die Drehung läuft dabei ohne Sprung weiter. Eigene
+  // Texte: data-pebs-ak-text="Wird eingelesen …|Eingelesen|Nicht eingelesen" am Knopf oder optionen beim Drücken.
+  // Einbinden: PebsAktualisieren.anbinden(shadowRoot) – auch für Fenster mit eigener Wurzel; mehrfaches Anbinden schadet nicht.
+  // Drücken: PebsAktualisieren.anbinden(wurzel).aktualisieren(knopf, arbeit, optionen). arbeit() meldet: false = nicht
+  // aktualisiert, Text = nicht aktualisiert mit Grund, Fehler werfen = nicht aktualisiert mit Fehlertext, null = abgebrochen
+  // (keine Anzeige), alles andere = aktualisiert. optionen: { laeuft, ok, fehler } ersetzt die Texte; warten (ms, Standard
+  // 15 s): so lange weiterdrehen, wie die Karte den Knopf danach noch als laufend zeigt.
+  class PebsAktualisieren {
+    static anbinden(wurzel) {
+      if (!wurzel) return null;
+      let a = PebsAktualisieren.gebunden.get(wurzel);
+      if (!a) {
+        a = new PebsAktualisieren(wurzel);
+        PebsAktualisieren.gebunden.set(wurzel, a);
+      }
+      return a;
+    }
+
+    constructor(wurzel) {
+      this.wurzel = wurzel;
+      this.staende = new Map(); // Merkmal → { phase, beginn, texte, grund }
+      this.extern = new Map(); // Merkmal → Beginn einer Aktualisierung, die die Karte als laufend zeigt
+      this.geaendert = new Set();
+      try {
+        const blatt = new CSSStyleSheet();
+        blatt.replaceSync(PebsAktualisieren.STIL);
+        wurzel.adoptedStyleSheets = [...wurzel.adoptedStyleSheets, blatt];
+      } catch (e) {
+        /* ohne eigenen Stil: nur Symbol und Text wechseln */
+      }
+      this.beobachter = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => this.anwenden());
+      this.anwenden();
+    }
+
+    static merkmal(knopf) {
+      if (knopf._pebsAk) return knopf._pebsAk.merkmal;
+      const attr = (el) => [...el.attributes]
+        .filter((a) => /^(data-|id$|name$|value$|type$)/.test(a.name) && !a.name.startsWith("data-pebs-"))
+        .map((a) => `${a.name}=${a.value}`).join(",");
+      const teile = [`${knopf.tagName}[${attr(knopf)}]`];
+      for (let el = knopf.parentElement; el; el = el.parentElement) {
+        const d = el.dataset || {};
+        if (d.id || d.key || d.uid) {
+          teile.push(`${el.tagName}[${d.id || ""},${d.key || ""},${d.uid || ""}]`);
+          break;
+        }
+      }
+      teile.push((knopf.textContent || "").trim());
+      return teile.join("|");
+    }
+
+    static texte(knopf, s) {
+      const [laeuft, ok, fehler] = String(knopf.getAttribute("data-pebs-ak-text") || "").split("|");
+      const eigen = Object.fromEntries(Object.entries({ laeuft, ok, fehler }).filter(([, t]) => t));
+      return { ...PebsAktualisieren.TEXTE, ...eigen, ...(s ? s.texte : {}) };
+    }
+
+    // Zeigt die Karte den Knopf (nach dem Neuzeichnen) als laufend?
+    laeuftExtern(merkmal) {
+      if (typeof this.wurzel.querySelectorAll !== "function") return false;
+      return [...this.wurzel.querySelectorAll('[data-pebs-ak="laeuft"]')].some((k) => PebsAktualisieren.merkmal(k) === merkmal);
+    }
+
+    // arbeit ausführen und den Stand am Knopf zeigen
+    async aktualisieren(knopf, arbeit, optionen = {}) {
+      if (!knopf || !knopf.isConnected) return arbeit();
+      if (!knopf.hasAttribute("data-pebs-ak")) knopf.setAttribute("data-pebs-ak", "");
+      const merkmal = PebsAktualisieren.merkmal(knopf);
+      const alt = this.staende.get(merkmal);
+      if (alt && alt.phase === "laeuft") return undefined; // läuft schon
+      clearTimeout(alt?.uhr);
+      const { warten = 15000, ...texte } = optionen || {};
+      const s = { merkmal, phase: "laeuft", beginn: this.extern.get(merkmal) ?? Date.now(), grund: "", texte };
+      this.staende.set(merkmal, s);
+      this.anwenden();
+      const start = Date.now();
+      let ergebnis;
+      let grund = "";
+      try {
+        ergebnis = await arbeit();
+      } catch (e) {
+        ergebnis = false;
+        grund = String(e?.message || e || "");
+      }
+      if (ergebnis === null && !grund) {
+        if (this.staende.get(merkmal) === s) this.loesen(merkmal);
+        return null;
+      }
+      if (typeof ergebnis === "string") grund = ergebnis;
+      const ok = ergebnis !== false && typeof ergebnis !== "string" && !grund;
+      const rest = 1000 - (Date.now() - start); // mindestens eine Umdrehung – man sieht, dass der Druck ankam
+      if (rest > 0) await new Promise((fertig) => setTimeout(fertig, rest));
+      // Zeigt die Karte noch „läuft“ (Arbeit im Hintergrund), weiterdrehen, bis sie fertig meldet
+      const bis = Date.now() + warten;
+      while (ok && this.staende.get(merkmal) === s && Date.now() < bis && this.laeuftExtern(merkmal)) {
+        await new Promise((fertig) => setTimeout(fertig, 250));
+      }
+      if (this.staende.get(merkmal) !== s) return ergebnis;
+      this.extern.delete(merkmal); // das ✓ kommt von hier, nicht noch einmal vom Ende im Hintergrund
+      s.phase = ok ? "ok" : "fehler";
+      s.grund = ok ? "" : grund;
+      this.anwenden();
+      s.uhr = setTimeout(() => {
+        if (this.staende.get(merkmal) === s) this.loesen(merkmal);
+      }, ok ? 2200 : 6000);
+      return ergebnis;
+    }
+
+    loesen(merkmal) {
+      clearTimeout(this.staende.get(merkmal)?.uhr);
+      this.staende.delete(merkmal);
+      this.anwenden();
+    }
+
+    anwenden() {
+      if (!this.wurzel || typeof this.wurzel.querySelectorAll !== "function") return;
+      this.beobachter?.disconnect();
+      try {
+        const jetzt = Date.now();
+        const knoepfe = [...this.wurzel.querySelectorAll("[data-pebs-ak]")];
+        const gesehen = new Map(); // Merkmal → läuft laut Karte
+        for (const k of knoepfe) {
+          const m = PebsAktualisieren.merkmal(k);
+          gesehen.set(m, gesehen.get(m) || k.getAttribute("data-pebs-ak") === "laeuft");
+        }
+        // Lauf im Hintergrund zu Ende (oder Knopf nicht mehr zu sehen): einfach wieder normal – das ✓ gibt es nur nach dem Drücken
+        for (const m of this.extern.keys()) {
+          if (!gesehen.get(m)) this.extern.delete(m);
+        }
+        for (const [m, laeuft] of gesehen) {
+          if (laeuft && !this.extern.has(m)) this.extern.set(m, this.staende.get(m)?.beginn ?? jetzt);
+        }
+        for (const k of this.geaendert) {
+          if (!k.isConnected) {
+            k._pebsAkGrund?.remove();
+            this.geaendert.delete(k);
+          }
+        }
+        for (const k of knoepfe) {
+          const m = PebsAktualisieren.merkmal(k);
+          const s = this.staende.get(m);
+          const phase = s ? s.phase : this.extern.has(m) ? "laeuft" : "";
+          this.zeigen(k, phase, s, s?.beginn ?? this.extern.get(m) ?? jetzt);
+        }
+      } finally {
+        this.beobachter?.observe(this.wurzel, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-pebs-ak"] });
+      }
+    }
+
+    zeigen(k, phase, s, beginn) {
+      if (!phase) {
+        if (k._pebsAk) this.zuruecksetzen(k);
+        return;
+      }
+      const grund = phase === "fehler" && s ? s.grund : "";
+      if (!k._pebsAk) {
+        k._pebsAk = {
+          merkmal: PebsAktualisieren.merkmal(k), html: k.innerHTML, phase: "", grund: "",
+          titel: k.getAttribute("title"), aria: k.getAttribute("aria-label"),
+        };
+        this.geaendert.add(k);
+      }
+      if (k._pebsAk.phase === phase && k._pebsAk.grund === grund) return;
+      if (phase === "laeuft" && k._pebsAk.phase !== "laeuft") {
+        k.style.setProperty("--pebs-ak-phase", `-${(Date.now() - beginn) % 1000}ms`); // Drehung ohne Sprung fortsetzen
+      }
+      k._pebsAk.phase = phase;
+      k._pebsAk.grund = grund;
+      const texte = PebsAktualisieren.texte(k, s);
+      const vorlage = document.createElement("template");
+      vorlage.innerHTML = k._pebsAk.html;
+      const inhalt = vorlage.content;
+      const symbol = { laeuft: "mdi:refresh", ok: "mdi:check", fehler: "mdi:alert-circle-outline" }[phase];
+      let ikon = inhalt.querySelector("ha-icon");
+      if (!ikon) {
+        ikon = document.createElement("ha-icon");
+        const anderes = inhalt.querySelector("ha-svg-icon, svg");
+        if (anderes) anderes.replaceWith(ikon);
+        else inhalt.prepend(ikon);
+      }
+      ikon.setAttribute("icon", symbol);
+      ikon.classList.add("pebs-ak-ikon");
+      // Beschriftung: der erste Text außerhalb des Symbols bekommt den neuen Text (Leerzeichen davor und danach bleiben),
+      // weitere Texte werden leer
+      let beschriftet = false;
+      const gang = document.createTreeWalker(inhalt, NodeFilter.SHOW_TEXT);
+      for (let t = gang.nextNode(); t; t = gang.nextNode()) {
+        if (ikon.contains(t) || !t.nodeValue.trim()) continue;
+        const [, vor, , nach] = t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        t.nodeValue = beschriftet ? "" : vor + texte[phase] + nach;
+        beschriftet = true;
+      }
+      k.replaceChildren(inhalt);
+      k.classList.remove("pebs-ak-laeuft", "pebs-ak-ok", "pebs-ak-fehler");
+      k.classList.add(`pebs-ak-${phase}`);
+      k.classList.toggle("pebs-ak-rund", !beschriftet);
+      if (phase === "laeuft") k.setAttribute("aria-busy", "true");
+      else k.removeAttribute("aria-busy");
+      const titel = grund ? `${texte[phase]}: ${grund}` : texte[phase];
+      k.setAttribute("title", titel);
+      if (!beschriftet) k.setAttribute("aria-label", titel);
+      k._pebsAkGrund?.remove();
+      k._pebsAkGrund = null;
+      if (grund && beschriftet) {
+        const g = document.createElement("span");
+        g.className = "pebs-ak-grund";
+        g.setAttribute("role", "alert");
+        g.textContent = grund;
+        if (k.parentElement) k.parentElement.appendChild(g); // unter die Knopfreihe, nicht zwischen die Knöpfe
+        else k.insertAdjacentElement("afterend", g);
+        k._pebsAkGrund = g;
+      }
+    }
+
+    zuruecksetzen(k) {
+      const a = k._pebsAk;
+      k._pebsAkGrund?.remove();
+      k.innerHTML = a.html;
+      k.classList.remove("pebs-ak-laeuft", "pebs-ak-ok", "pebs-ak-fehler", "pebs-ak-rund");
+      k.removeAttribute("aria-busy");
+      k.style.removeProperty("--pebs-ak-phase");
+      if (a.titel === null) k.removeAttribute("title");
+      else k.setAttribute("title", a.titel);
+      if (a.aria === null) k.removeAttribute("aria-label");
+      else k.setAttribute("aria-label", a.aria);
+      delete k._pebsAk;
+      delete k._pebsAkGrund;
+      this.geaendert.delete(k);
+    }
+  }
+  PebsAktualisieren.gebunden = new WeakMap();
+  PebsAktualisieren.TEXTE = { laeuft: "Wird aktualisiert …", ok: "Aktualisiert", fehler: "Nicht aktualisiert" };
+  PebsAktualisieren.STIL = `
+    [data-pebs-ak] { transition:transform .12s ease, background-color .25s ease, border-color .25s ease, color .25s ease; }
+    [data-pebs-ak]:active { transform:scale(.94); }
+    [data-pebs-ak] ha-icon { display:inline-flex; transition:transform .45s ease; }
+    @media (hover: hover) {
+      [data-pebs-ak]:not(.pebs-ak-laeuft, .pebs-ak-ok, .pebs-ak-fehler, :disabled):hover ha-icon { transform:rotate(180deg); }
+    }
+    .pebs-ak-laeuft, .pebs-ak-ok, .pebs-ak-fehler { position:relative; overflow:hidden; opacity:1 !important; }
+    .pebs-ak-laeuft { pointer-events:none; cursor:progress; }
+    .pebs-ak-laeuft .pebs-ak-ikon { animation:pebs-ak-drehen 1s linear infinite; animation-delay:var(--pebs-ak-phase, 0ms); }
+    .pebs-ak-laeuft:not(.pebs-ak-rund)::after {
+      content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+      background:linear-gradient(105deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%) no-repeat;
+      background:linear-gradient(105deg, transparent 30%, color-mix(in srgb, currentColor 40%, transparent) 50%, transparent 70%) no-repeat;
+      background-size:250% 100%; animation:pebs-ak-streifen 1.4s ease-in-out infinite;
+    }
+    .pebs-ak-laeuft.pebs-ak-rund { color:var(--primary-color, #03a9f4) !important; animation:pebs-ak-puls 1.2s ease-out infinite; }
+    .pebs-ak-ok { background:var(--success-color, #43a047) !important; border-color:var(--success-color, #43a047) !important; color:#fff !important; }
+    .pebs-ak-fehler { background:var(--error-color, #db4437) !important; border-color:var(--error-color, #db4437) !important; color:#fff !important;
+      animation:pebs-ak-wackeln .45s ease-in-out; }
+    .pebs-ak-ok .pebs-ak-ikon { animation:pebs-ak-hupf .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+    .pebs-ak-grund { display:block; flex-basis:100%; margin-top:4px; color:var(--error-color, #db4437); font-size:.8rem; line-height:1.3; }
+    @keyframes pebs-ak-drehen { to { transform:rotate(360deg); } }
+    @keyframes pebs-ak-streifen { from { background-position:130% 0; } to { background-position:-30% 0; } }
+    @keyframes pebs-ak-puls {
+      from { box-shadow:0 0 0 0 rgba(3, 169, 244, .45); box-shadow:0 0 0 0 color-mix(in srgb, var(--primary-color, #03a9f4) 45%, transparent); }
+      to { box-shadow:0 0 0 10px rgba(3, 169, 244, 0); box-shadow:0 0 0 10px color-mix(in srgb, var(--primary-color, #03a9f4) 0%, transparent); }
+    }
+    @keyframes pebs-ak-hupf { from { transform:scale(.2) rotate(-120deg); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes pebs-ak-wackeln { 20%, 60% { transform:translateX(-3px); } 40%, 80% { transform:translateX(3px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .pebs-ak-laeuft .pebs-ak-ikon { animation-duration:2.5s; }
+      .pebs-ak-laeuft::after, .pebs-ak-laeuft.pebs-ak-rund, .pebs-ak-ok .pebs-ak-ikon, .pebs-ak-fehler { animation:none; }
+    }
+  `;
+
   class Karte extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
       this._offen = new Set();
+      PebsAktualisieren.anbinden(this.shadowRoot);
       const w = this.shadowRoot;
       const zeig = (ev) => {
         const k = ev.target.closest?.("[data-e]");
         if (!k || String(w.getSelection?.() || document.getSelection() || "").length) return;
         this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: k.dataset.e }, bubbles: true, composed: true }));
       };
-      w.addEventListener("click", (ev) => (ev.target.closest?.("#neu") ? this._abrufen() : zeig(ev)));
+      w.addEventListener("click", (ev) => {
+        const k = ev.target.closest?.("#neu");
+        if (k && this._h) PebsAktualisieren.anbinden(w).aktualisieren(k, () => this._abrufen());
+        else zeig(ev);
+      });
       w.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
       w.addEventListener("toggle", (ev) => { const d = ev.target.dataset?.d; if (d) this._offen[ev.target.open ? "add" : "delete"](d); }, true);
     }
@@ -156,26 +433,22 @@
 
     // ---------------------------------------------------------------- Kopf mit Aktualisieren-Knopf
     _kopf() {
-      const st = P + "status", wert = this._v(st), ok = wert === "ok", m = this._meldung, fehler = this._a(st, "fehler");
-      const text = this._laeuft ? "Wird abgerufen …" : m ? m.text : ok ? `Abgerufen ${this._uhrzeit(this._a(st, "letzter_abruf"))} Uhr · Daten von ${this._uhrzeit(this._v(P + "letzte_daten"))} Uhr` : [STATUS[wert] || wert || "Keine Verbindung", fehler].filter(Boolean).join(": ");
-      const art = this._laeuft ? "" : m ? m.art : ok ? "" : "schlecht";
-      return `<div class="kopf"><h2>${icon("mdi:cloud-sync-outline")}${esc(this._c.titel || "YourLoops (DBLG1)")}</h2><div class="rechts"><span class="${art}" role="status">${esc(text)}</span><button id="neu" aria-busy="${!!this._laeuft}">${icon("mdi:refresh")}<span>Aktualisieren</span></button></div></div>`;
+      const st = P + "status", wert = this._v(st), ok = wert === "ok", fehler = this._a(st, "fehler"), abruf = this._a(st, "letzter_abruf");
+      const stand = `Zuletzt aktualisiert ${this._uhrzeit(abruf)} Uhr`, neu = this._neues || `Daten von ${this._uhrzeit(this._v(P + "letzte_daten"))} Uhr`;
+      const text = ok ? `${stand} · ${neu}` : `${[STATUS[wert] || wert || "Keine Verbindung", fehler].filter(Boolean).join(": ")}${abruf ? ` · ${stand}` : ""}`;
+      return `<div class="kopf"><h2>${icon("mdi:cloud-sync-outline")}${esc(this._c.titel || "YourLoops (DBLG1)")}</h2><div class="rechts"><span class="${ok ? "" : "schlecht"}" role="status">${esc(text)}</span><button type="button" id="neu" data-pebs-ak title="Jetzt bei YourLoops nachfragen">${icon("mdi:refresh")}<span>Aktualisieren</span></button></div></div>`;
     }
     async _abrufen() {
-      if (this._laeuft || !this._h) return;
-      const vorher = +new Date(this._h.states[P + "status"]?.attributes?.letzte_daten || 0), start = Date.now();
-      clearTimeout(this._weg); this._laeuft = true; this._meldung = null; this._zeichnen(true);
-      let m;
-      try {
-        const erg = (await this._h.callService("yourloops", "abrufen", {}, undefined, false, true))?.response || {};
-        const bis = erg.letzte_daten || this._h.states[P + "status"]?.attributes?.letzte_daten;
-        if (erg.ergebnis && erg.ergebnis !== "ok") m = { art: "schlecht", text: `Nicht abgerufen: ${erg.text || STATUS[erg.ergebnis] || erg.ergebnis}${erg.status ? ` (HTTP ${erg.status})` : ""}` };
-        else if (+new Date(bis || 0) > vorher) m = { art: "gut", text: `Neue Daten bis ${this._uhrzeit(bis)} Uhr` };
-        else m = { art: "gut", text: `Abgerufen – noch nichts Neues seit ${this._uhrzeit(bis)} Uhr` };
-      } catch (e) { m = { art: "schlecht", text: `Nicht abgerufen: ${e?.message || "Home Assistant antwortet nicht"}` }; }
-      await new Promise((f) => { setTimeout(f, Math.max(0, 700 - (Date.now() - start))); }); // kurz sichtbar drehen
-      this._laeuft = false; this._meldung = m; this._zeichnen(true);
-      this._weg = setTimeout(() => { this._meldung = null; this._zeichnen(true); }, m.art === "gut" ? 20000 : 60000);
+      const wann = () => this._h.states[P + "status"]?.attributes?.letzte_daten;
+      const vorher = +new Date(wann() || 0);
+      clearTimeout(this._weg); this._neues = null;
+      const erg = (await this._h.callService("yourloops", "abrufen", {}, undefined, false, true))?.response || {};
+      if (erg.ergebnis !== "ok") return `${erg.text || STATUS[erg.ergebnis] || erg.ergebnis || "Keine Antwort"}${erg.status ? ` (HTTP ${erg.status})` : ""}`;
+      const bis = erg.letzte_daten || wann();
+      this._neues = +new Date(bis || 0) > vorher ? `neue Daten bis ${this._uhrzeit(bis)} Uhr` : `noch nichts Neues seit ${this._uhrzeit(bis)} Uhr`;
+      this._zeichnen(true);
+      this._weg = setTimeout(() => { this._neues = null; this._zeichnen(true); }, 20000);
+      return true;
     }
 
     // ---------------------------------------------------------------- Jetzt
