@@ -41,6 +41,26 @@ Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz
 
 Tests: `python -m pytest -q tests`.
 
+## Vergleich zweier Zeiträume (seit 3.6.0)
+
+- **Ablauf:** Karte → Dienst `yourloops.vergleich` (`aktion: starten`, `warten: false`) → Lauf im Hintergrund; die Karte fragt
+  mit `stand` alle 0,7 s den Fortschritt (`lauf`) ab. Der Lauf hängt nicht an der offenen Seite. `lauf` steht nur im
+  Speicher und ist nach einem Neustart leer, die Auswertungen bleiben.
+- **Quelle:** nur Nightscout (`/api/v1/entries/sgv.json`, GET), damit beide Zeiträume gleich gerechnet werden, auch die Zeit
+  vor dem DBLG1. Geladen wird die ganze Spanne vom frühesten bis zum spätesten Tag, damit das Monatsdiagramm keine Lücken hat.
+- **Regeln der Rechnung:** ein Wert je 5-Minuten-Raster (mehrere = Mittel); ein Tag zählt ab 200 von 288 Werten, bei gewählter
+  Uhrzeit anteilig. „Klarer Unterschied“ = die 95-%-Spanne aus neu gezogenen Wochen schließt 0 aus (fester Startwert, gleiche
+  Eingabe = gleiches Ergebnis). Unter 14 Tagen je Zeitraum kommt ein Hinweis. Ändert sich die Rechnung, sind alte gespeicherte
+  Ergebnisse nicht mehr vergleichbar: dann in der Karte erklären.
+- **Zwischenspeicher:** fertige Tage werden nicht neu geladen; die letzten 3 Tage immer, lückenhafte Tage bis 60 Tage
+  zurück. `neu_laden` holt alles frisch. Bei anderem Aufbau der Stundentabelle `FORMAT` in `vergleich.py` hochzählen.
+- **Vorlagen:** „Seit DBLG1“ beginnt am Tag nach `erster_tag` (erster Tag mit Glukosewerten in `tage.json`, nicht der
+  Datenbeginn laut YourLoops – der liegt früher). Kartenoption `vorher_name` benennt die Zeit davor.
+- **Karte:** Das Formular wird nur einmal gebaut, neu gezeichnet wird nur die Ergebnisliste, und die steht unter dem
+  Startknopf – so springt nichts. Texte bewerten nur den Unterschied, nennen keine Ursache und geben keine Therapie-Tipps.
+- **Verschiedene Quellen** (anderer Sensor oder andere App laut Feld `device`) zeigt die Karte als Hinweis.
+- **Tests:** `tests/test_vergleich.py`, nur erfundene Werte. Echte Zuckerwerte gehören nicht ins Repo.
+
 ## Versionsnummern und Releases
 
 - Jede Änderung an `custom_components/` bekommt eine neue Versionsnummer `x.y.z`: Fehlerbehebung → z, neue Funktion → y, große Umstellung → x.
