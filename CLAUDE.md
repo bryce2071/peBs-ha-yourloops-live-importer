@@ -25,7 +25,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Anmeldung, E-Mail-Code, Sperrschutz | `kern.py`, `netz.py` | `_zugang`, `_sperren`, `auth` |
 | Zugriff auf YourLoops und Nightscout | `netz.py` | `api_get`, `ns` |
 | Auswertung der Daten | `logik.py` | `kern` |
-| Sammlung der Meldungen und Wechsel | `archiv.py` | `mischen`, `liste` |
+| Sammlung der Meldungen und Wechsel, Bedeutung der Codes | `archiv.py`, `kern.py` | `CODES`, `mischen`, `liste`, `_archivieren`, `_dienst_meldungen` |
 | Vergleich: Eingaben prüfen, Rechnung, Ablage | `vergleich.py` | `auftrag`, `auswerten`, `ablegen` |
 | Vergleich: Dienst, Laden aus Nightscout, Fortschritt | `kern.py` | `_dienst_vergleich`, `_vergleichen` |
 | Karte Vergleich: Formular, Vorlagen, Ergebnis | `www/vergleich-karte.js` | `_vorlagen`, `_pruefen`, `_warten`, `_ergebnis` |
@@ -34,12 +34,41 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
 | Karten ausliefern | `karte.py` | `async_registrieren` |
-| Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_diagramme`, `_tabelle`, `_kennzahlen` |
+| Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_aufbereiten`, `_wechsel`, `_kennzahlen`, `_diagramme`, `_alter`, `_raster`, `_tabelle` |
 | Karte Daten: Kopf mit Aktualisieren-Knopf, Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_kopf`, `_abrufen`, `PebsAktualisieren` (gemeinsamer Baustein aller peBs-Karten, unverändert lassen), `_jetzt`, `_heute`, `_statistik`, `_technik` |
 
 Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz bei der Anmeldung darf nicht umgangen werden.
 
 Tests: `python -m pytest -q tests`.
+
+## Meldungen und Wechsel (seit 3.2.0)
+
+- **Ablauf:** Jeder Abruf mischt neue Einträge in `archiv.json` (`_archivieren` → `archiv.mischen`), der Dienst
+  `yourloops.meldungen` (`tage: 0` = alles) liefert sie mit Klartext (`archiv.CODES`) und den Einstellungsänderungen an die
+  Karte. Der Speicher in `speicher.json` reicht nur rund zwei Tage zurück, das Archiv bis zum Datenbeginn.
+- **Archiv neu aufbauen:** `TAGE_FORMAT` in `const.py` hochzählen. Dann lädt die Integration alle Tage einmal neu (einige
+  Minuten, `tageswerte_offen` am Status-Sensor zählt herunter). Vollständig gelieferte Tage werden dabei ersetzt.
+- **Meldungsnummern sind nicht eindeutig:** Das DBLG1 beginnt sie manchmal neu. Deshalb gehört bei Alarmen die Zeit in den
+  Schlüssel (`_schluessel`). In 3.2.0 fehlte das und ältere und neuere Meldungen überschrieben sich.
+  Prüfen: Zahl der Alarme je Tag im Archiv mit der Statistik `yourloops:alarme` vergleichen.
+- **Bedeutung der Codes:** aus dem öffentlichen Quelltext der YourLoops-Web-App (github.com/mdblp/blip) und der Anzeige am
+  Gerät. Neue Codes in `CODES` ergänzen, sonst erscheint nur „Geräte-Alarm“ o. Ä.
+- **Das überträgt YourLoops nicht:** Ladestand und Wechsel der Pumpenbatterie (nur 51001 „leer“, keine Vorwarnung), ignorierte
+  KH-Empfehlungen, reine Hinweise am Gerät wie 20101 und 10004.
+- **Transmitter:** nur Kennung und Ablaufdatum. Der erste bekannte Start ist zurückgerechnet (Ablauf minus
+  `TRANSMITTER_TAGE` = 110, `geschaetzt: true`); wechselt die Kennung, gilt der Sensorstart kurz davor.
+- **Zählregeln der Karte:** Wechsel innerhalb einer Stunde zählen als einer, beim Sensor drei Stunden, Batterie-Meldungen zwölf
+  Stunden. KH-Empfehlung = `kh_extra` mit `art` `auto` (übernommen) oder `hybrid` (Menge geändert, Empfehlung in `empf`),
+  `manual` = selbst eingetragen. Zeiträume beginnen frühestens mit dem ersten echten Eintrag, sonst stimmen Schnitte nicht.
+- **Diagramme (seit 3.3.0):** vier Gruppen (`verlauf`, `zeit`, `kh`, `technik`) in `_diagramme`; ob eine zugeklappt ist, merkt
+  sich `_zu`. Bausteine: `_saeulen`, `_balken`, `_raster` (Wochentag × 3 Stunden), `_alter` (Meldungen je Tag Tragezeit; unter
+  einem Tag Tragezeit bleibt die Säule leer). Zielbereich nach Wochentag kommt aus den Statistiken `yourloops:zeit_…`.
+  Farben fest: Unterzucker `--s1`, hoher Zucker `--s2`, Gerät `--s3`, neutral `--s0`. Neue Zählregeln auch unten in der
+  zugeklappten Erklärung der Karte beschreiben. Zusammenhänge zeigen, keine Ursachen oder Therapie-Tipps nennen.
+- **Hängt außerhalb des Repos daran:** Hinweiskarten „Pit: …“ auf der Startseite in Home Assistant und die Automation
+  „PitsBZ – Pumpenbatterie leer merken“ (ruft `yourloops.daten` auf und sucht `code` 51001). Ändern sich Feldnamen
+  oder Entitäts-IDs, dort mitziehen.
+- **Tests:** `tests/test_meldungen.py`.
 
 ## Vergleich zweier Zeiträume (seit 3.6.0)
 
