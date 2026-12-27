@@ -9,6 +9,7 @@ Daten in `<config>/yourloops/`. Nur Anzeige und Auswertung.
 - Abruf alle 5 Minuten: aktuelle Werte, Summen, Statistik, Wechsel, Modi, Therapie-Einstellungen, Reservoir-Schätzung.
 - Anmeldung mit E-Mail-Code und Sperrschutz, auf Wunsch Weitergabe an Nightscout.
 - Meldungen dauerhaft gesammelt, mit Suche, Statistiken und Diagrammen.
+- Loop-Alarm (seit 3.8.0): Nachrichten in Stufen aufs Handy, wenn der Loop unterbrochen ist.
 - Vergleich zweier Zeiträume (seit 3.6.0) aus den Zuckerwerten in Nightscout (nur lesen): Auswertungen in `vergleich.json`
   (mit Papierkorb), geladene Tage als Stundentabellen in `vergleich_tage.json`. Gleiche Zeiträume und Eingrenzung = vorhandene
   Auswertung auffrischen, keine zweite anlegen.
@@ -29,6 +30,9 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Vergleich: Eingaben prüfen, Rechnung, Ablage | `vergleich.py` | `auftrag`, `auswerten`, `ablegen` |
 | Vergleich: Dienst, Laden aus Nightscout, Fortschritt | `kern.py` | `_dienst_vergleich`, `_vergleichen` |
 | Karte Vergleich: Formular, Vorlagen, Ergebnis | `www/vergleich-karte.js` | `_vorlagen`, `_pruefen`, `_warten`, `_ergebnis` |
+| Loop-Alarm: Stufen, Texte, Kanäle (ohne Home Assistant) | `loop_alarm.py` | `pruefen`, `antwort`, `nachrichten` |
+| Loop-Alarm: Minutentakt, Senden, Dienst | `kern.py` | `_loop_takt`, `_loop_senden`, `_dienst_loop_alarm` |
+| Loop-Alarm: Bedienung in der Karte | `www/daten-karte.js` | `_loopalarm`, `_laKlick`, `LA` |
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
 | Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
@@ -89,6 +93,29 @@ Tests: `python -m pytest -q tests`.
   Startknopf – so springt nichts. Texte bewerten nur den Unterschied, nennen keine Ursache und geben keine Therapie-Tipps.
 - **Verschiedene Quellen** (anderer Sensor oder andere App laut Feld `device`) zeigt die Karte als Hinweis.
 - **Tests:** `tests/test_vergleich.py`, nur erfundene Werte. Echte Zuckerwerte gehören nicht ins Repo.
+
+## Loop-Alarm (seit 3.8.0)
+
+- **Wunsch des Nutzers (27.12.2026):** eigene, sofort erkennbare Nachricht bei unterbrochenem Loop, Zeiten selbst einstellbar,
+  Stufen wie bei der Tabletteneinnahme in peBs Medikamente („Wiederholen ab 1.14.0“ in deren CLAUDE.md), eigener Ton.
+- **Ablauf:** `_loop_takt` läuft jede Minute und liest `werte["loop_aktiv"]`; `loop_alarm.pruefen` entscheidet. Ablage
+  `loop_alarm.json` = `{einst, lauf}`, `lauf` = `{seit, n, erste, zuletzt, ruhe?, spaeter?}`. Nach einem Neustart zählt erst der
+  erste echte Abruf (`_loop_bekannt`), nicht der wiederhergestellte Stand.
+- **Ende:** Loop läuft, „Ruhe“ (gilt nur für diese Unterbrechung; ein späteres `seit` beginnt eine neue) oder `dauer_min` um.
+- **Kanäle:** `KANAL` und `KANAL_LAUT` nie umbenennen – der Nutzer hat am Handy je Kanal einen Ton eingestellt. Töne lassen
+  sich bei Android nur am Handy wählen, nicht aus Home Assistant.
+- **Laute Stufe** (`laut_art`): `ton` = eigener Alarm-Kanal, `ansage` = dazu TTS mit `media_stream: alarm_stream`, `wecker` =
+  Kanal `alarm_stream` (derselbe Ton wie bei den Medikamenten).
+- **Grenze:** Ohne neue Daten von YourLoops merkt der Alarm nichts, das steht auch in der Karte. Tests: `tests/test_loop_alarm.py`.
+
+## Bildansicht der Karten (seit 3.4.0)
+
+- **Wunsch des Nutzers (25.12.2026):** kein Fließtext, sondern Kacheln, Farben, Icons, Balken und Überschriften; das Wichtigste
+  hervorgehoben. Gilt für „Meldungen“ und „Diabetes-Daten“ (und in peBs Diabetes-Live-Auswertung für „Diabetes Live“/„Verlauf“).
+- Farben je Bedeutung gleich halten: in „Meldungen“ wie in den Diagrammen (`--s1` Unterzucker blau, `--s2` hoher Zucker orange,
+  `--s3` Gerät grün), in „Daten“ Rot unter 70, Grün im Ziel, Orange darüber.
+- „Diabetes-Daten“ besteht aus mehreren Karten `custom:pebs-yourloops-daten-karte` mit je einem `bereich` im Dashboard
+  `dashboard-diabetes-live`, Ansicht `diabetes`; Diagramme und Eingaben daneben sind normale Home-Assistant-Karten.
 
 ## Versionsnummern und Releases
 

@@ -1,13 +1,13 @@
 /* peBs YourLoops Daten – aktuelle Werte, heute, Statistik und Technik als Bilder, Balken und Kacheln
  * type: custom:pebs-yourloops-daten-karte
- * bereich: jetzt        # kopf | jetzt | heute | statistik | technik
+ * bereich: jetzt        # kopf | jetzt | heute | statistik | technik | loopalarm
  */
 (() => {
   const TAG = "pebs-yourloops-daten-karte";
   if (customElements.get(TAG)) return;
   const P = "sensor.yourloops_", B = "binary_sensor.yourloops_", STD = 3600e3, TAGMS = 24 * STD;
   const NS_IOB = "sensor.peter_pitsbz_nightscout_insulin_on_board", NS_COB = "sensor.peter_pitsbz_nightscout_carbs_on_board";
-  const BEREICHE = ["kopf", "jetzt", "heute", "statistik", "technik"];
+  const BEREICHE = ["kopf", "jetzt", "heute", "statistik", "technik", "loopalarm"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const da = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const zahl = (v, n = 0) => (da(v) ? Number(v).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: n }) : "–");
@@ -30,6 +30,10 @@
     technik: ["Die Balken zeigen, wie viel der Laufzeit schon vorbei ist: beim Sensor bis zum Ablauf, beim Reservoir bis zur Prognose, wann es leer ist.",
       "Der Verlauf der Sicherheitsbasalrate kommt aus den Einstellungen des DBLG1; der farbige Balken ist die aktuelle Stunde."],
   };
+  HILFE.loopalarm = ["<b>Neu in 3.8 – Loop-Alarm:</b> Läuft der Loop nicht mehr, kommt nach der eingestellten Zeit eine Nachricht aufs Handy. Darin läuft eine Uhr mit, wie lange er schon steht.",
+    "<b>Stufen:</b> erste Nachricht, dann Wiederholungen, ab der gewählten Wiederholung laut. Schluss ist, wenn der Loop wieder läuft, du „Weiß ich – Ruhe“ antippst oder die Höchstdauer um ist. Ruhe gilt nur für diese eine Unterbrechung.",
+    "<b>Laute Stufe:</b> „Eigener Ton“ nimmt den Ton des Kanals „Loop unterbrochen – Alarm“. „Ansage“ spricht zusätzlich in Wecker-Lautstärke. „Wecker“ nutzt den Alarm-Kanal der Home-Assistant-App, denselben wie bei den Medikamenten.",
+    "<b>Verzögerung:</b> YourLoops wird alle 5 Minuten abgefragt und hinkt oft einige Minuten nach. Die Nachricht kommt also etwas später als eingestellt. Kommen gar keine Daten an (Handset ohne Internet), merkt der Alarm nichts. Er ersetzt die Alarme am Handset nicht."];
   const ALLE = "<b>Neu in 3.4:</b> Bildansicht statt Text und Tabellen. Antippen einer Kachel öffnet den Verlauf des Werts. Texte und Zahlen lassen sich markieren und kopieren. Nur zur Übersicht, keine Grundlage für Therapieentscheidungen.";
 
   const CSS = `
@@ -89,6 +93,15 @@
   details>summary{cursor:pointer;color:var(--primary-color);display:flex;align-items:center;gap:7px;list-style:none;min-height:32px;font-size:13px;--mdc-icon-size:18px}details>summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid var(--primary-color);border-radius:6px}
   .hilfe{border:1px dashed var(--rand);border-radius:12px;padding:2px 12px}.hilfe ul{margin:2px 0 10px;padding-left:18px;font-size:13px;line-height:1.5}.hilfe li{margin-bottom:5px}
   .klein{font-size:12px;color:var(--t2)}
+  /* Loop-Alarm */
+  .lakopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lakopf h3{margin:0;flex:1 1 150px}.lakopf .sp{order:3;flex-basis:100%}.lafest{position:sticky;bottom:10px;z-index:2;display:flex;justify-content:center;height:0;overflow:visible;pointer-events:none}.lafest .sp{align-self:flex-end;white-space:nowrap;padding:7px 14px;border-radius:99px;background:var(--fl);border:1px solid var(--rand);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .schalter{position:relative;flex:none;width:52px;height:30px;border:0;border-radius:15px;background:var(--grau);cursor:pointer;padding:0}.schalter::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.schalter[aria-checked=true]{background:var(--gruen)}.schalter[aria-checked=true]::after{transform:translateX(22px)}
+  .stufen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px}.stufen>div{--f:var(--grau);padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--f) 13%,transparent);border-top:4px solid var(--f);font-size:12.5px;--mdc-icon-size:22px}.stufen ha-icon{color:var(--f)}.stufen b{display:block;font-size:15px;line-height:21px}
+  .feld{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--rand);font-size:14px;flex-wrap:wrap}.feld>span{flex:1 1 130px}.feld small{display:block;color:var(--t2);font-size:12px}
+  .stepper{display:inline-flex;align-items:center;gap:4px}.stepper b{min-width:78px;text-align:center}
+  .kn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:6px 12px;border:1px solid var(--rand);border-radius:10px;background:transparent;color:var(--primary-text-color);font:inherit;font-size:14px;cursor:pointer;--mdc-icon-size:18px}.kn[aria-pressed=true]{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}.kn:focus-visible,.schalter:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+  .kns{display:flex;flex-wrap:wrap;gap:6px}.sp{font-size:12.5px;font-weight:600;color:var(--gruen);min-width:1em}.sp.warte{color:var(--orange);animation:lablink .8s ease-in-out infinite alternate}.sp.schlecht{color:var(--rot)}@keyframes lablink{to{opacity:.35}}@media (prefers-reduced-motion:reduce){.sp.warte{animation:none}}
+  .ton{background:color-mix(in srgb,var(--blau) 10%,transparent);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px}.ton ol{margin:4px 0 0;padding-left:20px}
   @container (max-width:600px){.jetztk{grid-template-columns:repeat(2,minmax(0,1fr))}.jetztk .k{padding:11px}.jetztk .n{font-size:13px;flex-wrap:wrap;gap:8px}.jetztk .n small{margin-left:0;flex-basis:100%;text-align:left}.jetztk .w{font-size:21px;line-height:28px}.essen span{min-width:44px}.jetztk .drei{gap:3px}.jetztk .drei div{padding:5px 1px}.jetztk .drei b{font-size:14px}.jetztk .drei span{font-size:10.5px}.jetztk .urteil{font-size:11.5px}.jetztk .unter{flex-wrap:wrap}}`;
 
   // ------------------------------------------------------------------ Animierter Aktualisieren-Knopf (gleich in allen peBs-Karten)
@@ -374,6 +387,16 @@
     return `Zuletzt aktualisiert: ${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())} Uhr`;
   };
 
+  const dauerText = (m) => (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ""}`);
+  // Loop-Alarm: Name, Erklärung, Schritt, kleinster und größter Wert, Anzeige
+  const LA = {
+    erste_min: ["Erste Nachricht nach", "so lange muss der Loop stehen", 5, 5, 120, dauerText],
+    wdh_min: ["Wiederholen alle", "bis der Loop läuft oder du antwortest", 5, 0, 120, (v) => (v ? dauerText(v) : "nie")],
+    laut_ab: ["Laut ab", "die wievielte Wiederholung laut kommt", 1, 0, 10, (v) => (v ? `${v}. Wdh.` : "nie")],
+    dauer_min: ["Höchstens erinnern", "danach ist Schluss", 30, 30, 720, dauerText],
+    spaeter_min: ["Knopf „Später erinnern“", "Pause nach dem Antippen", 5, 10, 120, dauerText],
+  };
+
   class Karte extends HTMLElement {
     constructor() {
       super();
@@ -388,6 +411,8 @@
       };
       w.addEventListener("click", (ev) => {
         const k = ev.target.closest?.("#neu");
+        const la = ev.target.closest?.("[data-la]");
+        if (la) return this._laKlick(la);
         if (k && this._h) PebsAktualisieren.anbinden(w).aktualisieren(k, () => this._abrufen());
         else zeig(ev);
       });
@@ -404,7 +429,7 @@
     getCardSize() { return 6; }
     getGridOptions() { return { columns: "full", rows: "auto" }; }
     connectedCallback() { this._uhr = setInterval(() => { this._vorher = null; this._zeichnen(); }, 60000); }
-    disconnectedCallback() { clearInterval(this._uhr); clearTimeout(this._weg); }
+    disconnectedCallback() { clearInterval(this._uhr); clearTimeout(this._weg); clearTimeout(this._laUhr); }
     set hass(h) { this._h = h; this._zeichnen(); }
 
     // ---------------------------------------------------------------- Werte
@@ -567,6 +592,76 @@
       return `<div class="raster jetztk">${leben}</div><div class="raster breit">${modus}${essen}${basal}${aenderung}${fern}</div>`;
     }
 
+    // ---------------------------------------------------------------- Loop-Alarm
+    async _laDienst(daten) {
+      const erg = (await this._h.callService("yourloops", "loop_alarm", daten, undefined, false, true))?.response || {};
+      if (erg.einst && !this._laOffen) this._la = erg;
+      return erg;
+    }
+    async _laLaden() {
+      if (this._laLaeuft) return;
+      this._laLaeuft = true;
+      try { await this._laDienst({ aktion: "stand" }); this._laFehler = null; } catch (err) { this._laFehler = err?.message || String(err); }
+      this._laLaeuft = false; this._laZeit = Date.now(); this._zeichnen(true);
+    }
+    _laMelden(text, art, weg) { clearTimeout(this._laText); this._laSp = [text, art]; this._zeichnen(true); if (weg) this._laText = setTimeout(() => { this._laSp = null; this._zeichnen(true); }, 5000); }
+    /** Geändertes gleich zeigen und kurz gesammelt speichern (mehrere Tipper = ein Speichern) */
+    _laSetzen(neu) {
+      this._la.einst = { ...this._la.einst, ...neu }; this._laOffen = { ...this._laOffen, ...neu };
+      this._laMelden("Wird gespeichert …", "warte"); clearTimeout(this._laUhr);
+      this._laUhr = setTimeout(async () => {
+        const daten = this._laOffen; this._laOffen = null;
+        try { await this._laDienst({ aktion: "setzen", ...daten }); if (!this._laOffen) this._laMelden("Gespeichert ✓", "", true); }
+        catch (err) { this._laMelden("Nicht gespeichert: " + (err?.message || err), "schlecht"); this._laLaden(); }
+      }, 600);
+    }
+    async _laKlick(k) {
+      const was = k.dataset.la, e = this._la?.einst;
+      if (was === "zu") { this._offen.delete("la"); this._zeichnen(true); return; }
+      if (!e) return;
+      if (LA[was]) { const [, , st, a, b] = LA[was]; this._laSetzen({ [was]: klemme(e[was] + st * Number(k.dataset.r), a, b) }); }
+      else if (was === "an" || was === "zurueck") this._laSetzen({ [was]: !e[was] });
+      else if (was === "laut_art") this._laSetzen({ laut_art: k.dataset.r });
+      else if (was === "handy") { const alt = e.handys.length ? e.handys : this._la.ziele, h = k.dataset.r, neu = alt.includes(h) ? alt.filter((x) => x !== h) : [...alt, h]; if (neu.length) this._laSetzen({ handys: neu }); else this._laMelden("Mindestens ein Handy muss bleiben", "schlecht", true); }
+      else if (["test", "ruhe", "spaeter", "weiter"].includes(was)) {
+        this._laMelden(was === "test" ? "Wird gesendet …" : "Wird gespeichert …", "warte");
+        try { const erg = await this._laDienst({ aktion: was, ...(was === "test" ? { laut: k.dataset.r === "laut" } : {}) }); this._laMelden(erg.ergebnis === "ok" ? (was === "test" ? "Test gesendet ✓" : "Gespeichert ✓") : erg.text, erg.ergebnis === "ok" ? "" : "schlecht", true); }
+        catch (err) { this._laMelden("Hat nicht geklappt: " + (err?.message || err), "schlecht"); }
+      }
+    }
+    _loopalarm() {
+      const l = B + "loop_aktiv", an = this._v(l), seit = this._a(l, "seit"), schluessel = `${an}|${seit}`;
+      if (this._laSchl !== schluessel || Date.now() - (this._laZeit || 0) > 55000) { this._laSchl = schluessel; this._laZeit = Date.now(); this._laLaden(); }
+      const s = this._la, titel = `<h3>${icon("mdi:sync-alert")}Alarm: Loop unterbrochen</h3>`;
+      if (!s) return `<div class="k">${titel}<div class="z">${this._laFehler ? "Konnte nicht geladen werden: " + esc(this._laFehler) : "Wird geladen …"}</div></div>`;
+      const e = s.einst, lf = s.lauf || {}, aus = an === "off";
+      const offen = this._offen.has("la"), sp = this._laSp ? `<span class="sp ${this._laSp[1]}" role="status">${esc(this._laSp[0])}</span>` : "";
+      const knopf = (la, text, i, r = "", gedrueckt) => `<button type="button" class="kn" data-la="${la}"${r !== "" ? ` data-r="${esc(r)}"` : ""}${gedrueckt === undefined ? "" : ` aria-pressed="${gedrueckt}"`}>${i ? icon(i) : ""}${esc(text)}</button>`;
+      let lage = "";
+      if (e.an && aus) {
+        const t = lf.ruhe ? `Ruhe seit ${this._uhrzeit(lf.ruhe)} Uhr, bis der Loop wieder läuft.` : lf.spaeter ? `Nächste Erinnerung um ${this._uhrzeit(lf.spaeter)} Uhr.` : lf.n ? `${lf.n} ${lf.n === 1 ? "Nachricht" : "Nachrichten"} gesendet, zuletzt um ${this._uhrzeit(lf.zuletzt)} Uhr.` : "Noch keine Nachricht gesendet.";
+        lage = `<div class="k warn" style="margin-top:12px"><b>Der Loop steht seit ${this._uhrzeit(seit)} Uhr (${this._wann(seit)})</b><div class="z">${t}</div>${lf.n || lf.ruhe ? `<div class="kns" style="margin-top:8px">${lf.ruhe ? knopf("weiter", "Doch weiter erinnern", "mdi:bell-ring-outline") : knopf("ruhe", "Weiß ich – Ruhe", "mdi:bell-off-outline") + knopf("spaeter", `In ${e.spaeter_min} Min. erinnern`, "mdi:clock-outline")}</div>` : ""}</div>`;
+      }
+      const ART = { ton: "mit eigenem Ton", ansage: "eigener Ton + Ansage", wecker: "Wecker-Lautstärke" };
+      const wdh = e.wdh_min > 0, laut = wdh && e.laut_ab > 0, min = (m) => dauerText(m);
+      const stufen = `<div class="stufen"><div style="--f:var(--gruen)">${icon("mdi:sync-circle")}<b>Loop fällt aus</b>die Zeit läuft</div><div style="--f:var(--orange)">${icon("mdi:bell-outline")}<b>nach ${min(e.erste_min)}</b>erste Nachricht</div>`
+        + (wdh ? `<div style="--f:var(--dunkel)">${icon("mdi:bell-ring-outline")}<b>alle ${min(e.wdh_min)}</b>Wiederholung, höchstens ${min(e.dauer_min)}</div>` : "")
+        + (laut ? `<div style="--f:var(--rot)">${icon("mdi:bullhorn-outline")}<b>nach ${min(e.erste_min + e.wdh_min * e.laut_ab)}</b>laut: ${ART[e.laut_art]}</div>` : "") + "</div>";
+      const feld = (k) => { const [name, klein, , , , wert] = LA[k]; return `<div class="feld"><span>${name}<small>${klein}</small></span><div class="stepper"><button type="button" class="kn" data-la="${k}" data-r="-1" aria-label="${name}: weniger">−</button><b>${wert(e[k])}</b><button type="button" class="kn" data-la="${k}" data-r="1" aria-label="${name}: mehr">+</button></div></div>`; };
+      const gewaehlt = e.handys.length ? e.handys : s.ziele, name = (h) => h.replace("mobile_app_", "").replace(/_/g, " ");
+      const zu = `<button type="button" class="kn" data-la="zu">${icon("mdi:chevron-up")}Zuklappen</button>`;
+      return `<div class="k"><div class="lakopf">${titel}${offen ? "" : sp}<button type="button" class="schalter" role="switch" aria-checked="${e.an}" aria-label="Loop-Alarm" data-la="an"></button></div>`
+        + (e.an ? "" : `<div class="z" style="margin-top:6px">Ausgeschaltet – es kommt keine Nachricht, wenn der Loop steht.</div>`) + lage + (e.an ? stufen : "")
+        + `<details data-d="la"${offen ? " open" : ""} style="margin-top:8px"><summary>${icon("mdi:cog-outline")}Zeiten, Ton und Handy einstellen</summary><div style="text-align:right">${zu}</div>`
+        + ["erste_min", "wdh_min", "laut_ab"].map(feld).join("")
+        + `<div class="feld"><span>Laute Stufe<small>wie sie sich meldet</small></span><div class="kns">${[["ton", "Eigener Ton"], ["ansage", "Ton + Ansage"], ["wecker", "Wecker"]].map(([k, n]) => knopf("laut_art", n, "", k, e.laut_art === k)).join("")}</div></div>`
+        + ["dauer_min", "spaeter_min"].map(feld).join("")
+        + `<div class="feld"><span>Entwarnung<small>kurze Nachricht, wenn der Loop wieder läuft</small></span><button type="button" class="schalter" role="switch" aria-checked="${e.zurueck}" aria-label="Entwarnung" data-la="zurueck"></button></div>`
+        + `<div class="feld"><span>Handys<small>wohin die Nachricht geht</small></span><div class="kns">${s.handys.map((h) => knopf("handy", name(h), gewaehlt.includes(h) ? "mdi:check" : "", h, gewaehlt.includes(h))).join("")}</div></div>`
+        + `<div class="feld"><span>Ausprobieren<small>schickt eine Probe an die gewählten Handys</small></span><div class="kns">${knopf("test", "Normale Stufe", "mdi:bell-outline", "leise")}${knopf("test", "Laute Stufe", "mdi:bullhorn-outline", "laut")}</div></div>`
+        + `<div class="ton"><b>Eigenen Ton auswählen (einmal je Handy)</b><ol><li>Oben „Normale Stufe“ antippen, die Probe kommt aufs Handy.</li><li>Lange auf die Nachricht drücken, dann auf das Zahnrad bzw. „Einstellungen“.</li><li>Beim Kanal „${esc(s.kanaele[0])}“ den Ton auswählen.</li><li>Dasselbe mit „Laute Stufe“ für „${esc(s.kanaele[1])}“. Dort auf Wunsch auch „Bitte nicht stören“ übergehen lassen.</li></ol></div><div style="text-align:right;margin-top:10px">${zu}</div>${sp ? `<div class="lafest">${sp}</div>` : ""}</details></div>`;
+    }
+
     // ---------------------------------------------------------------- Zeichnen
     _zeichnen(sofort) {
       if (!this._c || !this._h) return;
@@ -579,8 +674,9 @@
       const hilfe = this._c.hilfe === false || !HILFE[b] ? "" : `<details class="hilfe" data-d="hilfe"${this._offen.has("hilfe") ? " open" : ""}><summary>${icon("mdi:help-circle-outline")}So funktioniert's</summary><ul>${[...HILFE[b], ALLE].map((x) => `<li>${x}</li>`).join("")}</ul></details>`;
       const html = `<style>${CSS}</style><div class="alles">${inhalt}${hilfe}</div>`;
       if (html === this._html) return;
-      const fokus = this.shadowRoot.activeElement?.id === "neu";
+      const akt = this.shadowRoot.activeElement, fokus = akt?.id === "neu", la = akt?.dataset?.la, wohin = akt?.dataset?.r;
       this._html = html; this.shadowRoot.innerHTML = html;
+      if (la) [...this.shadowRoot.querySelectorAll(`[data-la="${la}"]`)].find((x) => x.dataset.r === wohin)?.focus({ preventScroll: true });
       if (fokus) this.shadowRoot.getElementById("neu")?.focus({ preventScroll: true });
     }
   }

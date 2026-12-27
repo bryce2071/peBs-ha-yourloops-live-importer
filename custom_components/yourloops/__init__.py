@@ -24,7 +24,7 @@ from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import karte
+from . import karte, loop_alarm
 from .const import DATEN_MAX_STUNDEN, DIENSTE, DOMAIN, PYSCRIPT_DIENST
 from .kern import YourLoopsKern
 
@@ -71,6 +71,16 @@ SCHEMAS = {
             vol.Optional("ohne"): vol.All(cv.ensure_list, [dict]),
             vol.Optional("neu_laden", default=False): cv.boolean,
             vol.Optional("warten", default=True): cv.boolean,
+        }
+    ),
+    "loop_alarm": vol.Schema(
+        {
+            vol.Optional("aktion", default="stand"): vol.In(["stand", "setzen", "test", "ruhe", "spaeter", "weiter"]),
+            vol.Optional("laut"): cv.boolean,
+            **{vol.Optional(x): cv.boolean for x in ("an", "zurueck")},
+            **{vol.Optional(x): vol.All(vol.Coerce(int), vol.Range(min=0, max=720)) for x in loop_alarm.GRENZEN},
+            vol.Optional("laut_art"): vol.In(list(loop_alarm.LAUT_ARTEN)),
+            vol.Optional("handys"): vol.All(cv.ensure_list, [cv.string]),
         }
     ),
 }

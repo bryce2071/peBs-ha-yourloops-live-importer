@@ -218,6 +218,56 @@
           "description": "ID of the saved comparison (to delete or restore)."
         }
       }
+    },
+    "loop_alarm": {
+      "name": "Loop alarm",
+      "description": "Phone notification when the loop is interrupted: show state, configure or test.",
+      "fields": {
+        "aktion": {
+          "name": "Action",
+          "description": "stand shows everything, setzen changes the settings, test sends a sample; ruhe, spaeter and weiter apply to the current interruption."
+        },
+        "an": {
+          "name": "Enabled",
+          "description": "Loop alarm on or off."
+        },
+        "erste_min": {
+          "name": "First notification after",
+          "description": "Minutes of interruption until the first notification."
+        },
+        "wdh_min": {
+          "name": "Repeat every",
+          "description": "Minutes between repetitions, 0 = do not repeat."
+        },
+        "laut_ab": {
+          "name": "Loud from repetition",
+          "description": "Loud from this repetition on, 0 = never."
+        },
+        "laut_art": {
+          "name": "Loud stage",
+          "description": "ton = sound of the alarm channel, ansage = also spoken at alarm volume, wecker = the app's alarm channel."
+        },
+        "dauer_min": {
+          "name": "At most",
+          "description": "Stops this many minutes after the first notification."
+        },
+        "spaeter_min": {
+          "name": "Remind later",
+          "description": "Minutes for the remind-later button."
+        },
+        "zurueck": {
+          "name": "All clear",
+          "description": "Short notification when the loop is running again."
+        },
+        "handys": {
+          "name": "Phones",
+          "description": "Names of the notify services, empty = same as the other notifications."
+        },
+        "laut": {
+          "name": "Test loud stage",
+          "description": "Send the loud stage as test."
+        }
+      }
     }
   }
 }

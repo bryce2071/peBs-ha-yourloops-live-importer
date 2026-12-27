@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.7.0"
+VERSION = "3.8.0"
 REPO = "https://github.com/bryce2071/peBs-yourloops-getter"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
@@ -63,7 +63,7 @@ SIGNAL_WERTE = f"{DOMAIN}_werte"
 SIGNAL_PARAMETER = f"{DOMAIN}_parameter"
 
 # Dienste (yourloops.<name>)
-DIENSTE = ("abrufen", "reservoir", "anmelden", "code", "daten", "meldungen", "vergleich")
+DIENSTE = ("abrufen", "reservoir", "anmelden", "code", "daten", "meldungen", "vergleich", "loop_alarm")
 
 # Karte „peBs YourLoops Meldungen“ (custom:pebs-yourloops-meldungen-karte)
 KARTE_URL = "/pebs_yourloops_dateien"

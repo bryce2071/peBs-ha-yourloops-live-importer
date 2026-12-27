@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import archiv, logik, netz, speicher, vergleich
+from . import archiv, logik, loop_alarm, netz, speicher, vergleich
 from .beschreibung import PARAMETER, SENSOREN
 from .const import (
     AKTION_CODE,
@@ -153,6 +153,9 @@ class YourLoopsKern:
         self._archiv_sperre = asyncio.Lock()
         self._vergleich_sperre = asyncio.Lock()
         self._vergleich_lauf: dict[str, Any] | None = None  # Stand der laufenden bzw. letzten Auswertung
+        self._loop_alarm: dict[str, Any] | None = None  # {"einst": …, "lauf": …} aus loop_alarm.json
+        self._loop_sperre = asyncio.Lock()
+        self._loop_bekannt = False  # erst nach dem ersten echten Abruf, nicht mit dem Stand von vor dem Neustart
         self._abmelden: list[Callable[[], None]] = []
         self._gestoppt = False
 
@@ -169,6 +172,7 @@ class YourLoopsKern:
     async def async_start(self) -> None:
         """Nach dem Anlegen der Entitäten: Zeitplan, Push-Antworten, sofort Info/Zeitwerte, Abruf nach 30 s."""
         self._abmelden.append(async_track_time_change(self.hass, self._takt, minute="/5", second=0))
+        self._abmelden.append(async_track_time_change(self.hass, self._loop_takt, second=40))
         self._abmelden.append(self.hass.bus.async_listen("mobile_app_notification_action", self._push_antwort))
         await self._info_sensoren()
         await self._zeit_sensoren()
@@ -254,6 +258,8 @@ class YourLoopsKern:
         """
         geaendert: set[str] = set()
         jetzt = time.time()
+        if (werte or {}).get("loop_aktiv"):
+            self._loop_bekannt = True
         for key, w in (werte or {}).items():
             if key == "status" or w is None or (key not in SENSOREN and not key.startswith("einst_")):
                 continue
@@ -405,6 +411,103 @@ class YourLoopsKern:
             self._hintergrund(self._code_einreichen(event.data.get("reply_text")), "code")
         elif aktion == AKTION_NEU:
             self._hintergrund(self._anmelden_jetzt(), "anmelden")
+        elif aktion in (loop_alarm.AKTION_RUHE, loop_alarm.AKTION_SPAETER):
+            self._hintergrund(self._loop_antwort("ruhe" if aktion == loop_alarm.AKTION_RUHE else "spaeter"), "loop")
+
+    # ------------------------------------------------------------------ Alarm „Loop unterbrochen“ (loop_alarm.py)
+
+    async def _loop_laden(self) -> dict[str, Any]:
+        if self._loop_alarm is None:
+            alt = await self._json("loop_alarm.json", {})
+            alt = alt if isinstance(alt, dict) else {}
+            self._loop_alarm = {"einst": loop_alarm.einstellungen(alt.get("einst")), "lauf": dict(alt.get("lauf") or {})}
+        return self._loop_alarm
+
+    def _loop_stand(self) -> tuple[bool | None, Any]:
+        """Läuft der Loop (None = noch unbekannt) und seit wann der jetzige Zustand gilt."""
+        w = self.werte.get("loop_aktiv") or {}
+        an = {"on": True, "off": False}.get(str(w.get("wert") or "").lower()) if self._loop_bekannt else None
+        return an, (w.get("attr") or {}).get("seit")
+
+    async def _loop_takt(self, _jetzt: Any = None) -> None:
+        """Jede Minute: Ist eine Nachricht fällig?"""
+        async with self._loop_sperre:
+            stand = await self._loop_laden()
+            lauf, meldung = loop_alarm.pruefen(stand["einst"], stand["lauf"], *self._loop_stand(), dt_util.utcnow())
+            if lauf != stand["lauf"]:
+                stand["lauf"] = lauf
+                await self._json_schreiben("loop_alarm.json", stand)
+        if meldung:
+            await self._loop_senden(stand["einst"], meldung)
+
+    async def _loop_antwort(self, was: str) -> None:
+        async with self._loop_sperre:
+            stand = await self._loop_laden()
+            stand["lauf"] = loop_alarm.antwort(stand["einst"], stand["lauf"], was, dt_util.utcnow())
+            await self._json_schreiben("loop_alarm.json", stand)
+        if was != "weiter":
+            await self._loop_senden(stand["einst"], {"art": "weg"})
+
+    def _loop_handys(self, einst: dict[str, Any]) -> list[str]:
+        ziele = einst["handys"] or [str(z).removeprefix("notify.") for z in self.opt.get(OPT_MELDEN) or []]
+        return [z for z in ziele if self.hass.services.has_service("notify", z)]
+
+    async def _loop_senden(self, einst: dict[str, Any], meldung: dict[str, Any], test: bool = False) -> int:
+        """An alle gewählten Handys; gibt zurück, bei wie vielen es geklappt hat."""
+
+        def uhr(t: datetime.datetime | None) -> str:
+            return dt_util.as_local(t).strftime("%H:%M") if t else ""
+
+        stand = loop_alarm.zeit((self.werte.get("letzte_daten") or {}).get("wert"))
+        liste = loop_alarm.nachrichten(einst, meldung, uhr(meldung.get("seit")), uhr(stand), test)
+        seite = str(self.opt.get(OPT_DASHBOARD) or "").strip()
+        geklappt = 0
+        for ziel in self._loop_handys(einst):
+            handy = ziel.startswith("mobile_app_")
+            for i, n in enumerate(liste):
+                if not handy and "title" not in n:  # Löschen und Ansage kann nur die App
+                    continue
+                daten = dict(n) if handy else {k: v for k, v in n.items() if k != "data"}
+                if handy and seite and "title" in n:
+                    daten["data"] = {**n["data"], "clickAction": seite, "url": seite}
+                try:
+                    await self.hass.services.async_call("notify", ziel, daten, blocking=True)
+                    geklappt += i == 0
+                except Exception as err:  # noqa: BLE001 - ein fehlendes Handy darf nichts aufhalten
+                    _LOGGER.warning("YourLoops: Loop-Alarm an %s fehlgeschlagen: %s", ziel, err)
+        if not geklappt and meldung["art"] == "alarm" and not test:
+            await self._meldung("create", notification_id=loop_alarm.TAG, title=liste[0]["title"], message=liste[0]["message"])
+        return geklappt
+
+    async def _dienst_loop_alarm(self, daten: dict[str, Any]) -> dict[str, Any]:
+        aktion = daten.get("aktion") or "stand"
+        erg: dict[str, Any] = {"ergebnis": "ok"}
+        if aktion == "setzen":
+            async with self._loop_sperre:
+                stand = await self._loop_laden()
+                stand["einst"] = loop_alarm.einstellungen(stand["einst"], daten)
+                await self._json_schreiben("loop_alarm.json", stand)
+        elif aktion in ("ruhe", "spaeter", "weiter"):
+            await self._loop_antwort(aktion)
+        stand = await self._loop_laden()
+        einst = stand["einst"]
+        if aktion == "test":
+            laut = bool(daten.get("laut"))
+            meldung = {"art": "alarm", "wiederholung": int(laut), "laut": laut, "seit": dt_util.utcnow(), "minuten": 0}
+            erg["gesendet"] = await self._loop_senden(einst, meldung, test=True)
+            if not erg["gesendet"]:
+                erg.update({"ergebnis": "fehler", "text": "An kein Handy gesendet. Bitte unten ein Handy auswählen."})
+        an, seit = self._loop_stand()
+        return {
+            **erg,
+            "einst": dict(einst),
+            "lauf": dict(stand["lauf"]),
+            "loop": an,
+            "seit": seit,
+            "ziele": self._loop_handys(einst),
+            "handys": sorted(n for n in self.hass.services.async_services_for_domain("notify") if n.startswith("mobile_app_")),
+            "kanaele": [loop_alarm.KANAL, loop_alarm.KANAL_LAUT],
+        }
 
     # ------------------------------------------------------------------ Anmeldung mit Sperrschutz und E-Mail-Code
 
@@ -1161,6 +1264,8 @@ class YourLoopsKern:
             return await self._dienst_meldungen(daten.get("tage", 0))
         if name == "vergleich":
             return await self._dienst_vergleich(daten)
+        if name == "loop_alarm":
+            return await self._dienst_loop_alarm(daten)
         return {"ergebnis": "fehler", "text": "unbekannter Dienst"}
 
     async def _dienst_daten(self, stunden: Any, arten: Any) -> dict[str, Any]:

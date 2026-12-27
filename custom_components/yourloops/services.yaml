@@ -155,3 +155,73 @@ vergleich:
     id:
       selector:
         text:
+
+loop_alarm:
+  fields:
+    aktion:
+      default: stand
+      example: setzen
+      selector:
+        select:
+          options:
+            - stand
+            - setzen
+            - test
+            - ruhe
+            - spaeter
+            - weiter
+    an:
+      selector:
+        boolean:
+    erste_min:
+      example: 10
+      selector:
+        number:
+          min: 5
+          max: 120
+          unit_of_measurement: min
+    wdh_min:
+      example: 15
+      selector:
+        number:
+          min: 0
+          max: 120
+          unit_of_measurement: min
+    laut_ab:
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 10
+    laut_art:
+      example: ansage
+      selector:
+        select:
+          options:
+            - ton
+            - ansage
+            - wecker
+    dauer_min:
+      example: 240
+      selector:
+        number:
+          min: 30
+          max: 720
+          unit_of_measurement: min
+    spaeter_min:
+      example: 30
+      selector:
+        number:
+          min: 10
+          max: 120
+          unit_of_measurement: min
+    zurueck:
+      selector:
+        boolean:
+    handys:
+      example: ["mobile_app_mein_handy"]
+      selector:
+        object:
+    laut:
+      selector:
+        boolean:

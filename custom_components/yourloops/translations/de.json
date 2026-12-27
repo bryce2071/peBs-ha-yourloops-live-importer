@@ -218,6 +218,56 @@
           "description": "Kennung der gespeicherten Auswertung (zum Löschen oder Zurückholen)."
         }
       }
+    },
+    "loop_alarm": {
+      "name": "Loop-Alarm",
+      "description": "Nachricht aufs Handy, wenn der Loop unterbrochen ist: Stand zeigen, einstellen oder testen.",
+      "fields": {
+        "aktion": {
+          "name": "Aktion",
+          "description": "stand zeigt alles, setzen ändert die Einstellungen, test schickt eine Probe; ruhe, spaeter und weiter gelten für die laufende Unterbrechung."
+        },
+        "an": {
+          "name": "Eingeschaltet",
+          "description": "Loop-Alarm an oder aus."
+        },
+        "erste_min": {
+          "name": "Erste Nachricht nach",
+          "description": "Minuten Unterbrechung bis zur ersten Nachricht."
+        },
+        "wdh_min": {
+          "name": "Wiederholen alle",
+          "description": "Minuten zwischen den Wiederholungen, 0 = nicht wiederholen."
+        },
+        "laut_ab": {
+          "name": "Laut ab Wiederholung",
+          "description": "Ab dieser Wiederholung laut, 0 = nie."
+        },
+        "laut_art": {
+          "name": "Laute Stufe",
+          "description": "ton = eigener Ton des Alarm-Kanals, ansage = zusätzlich gesprochen in Wecker-Lautstärke, wecker = Wecker-Kanal der App."
+        },
+        "dauer_min": {
+          "name": "Höchstens",
+          "description": "So viele Minuten nach der ersten Nachricht ist Schluss."
+        },
+        "spaeter_min": {
+          "name": "Später erinnern",
+          "description": "Minuten beim Knopf für die spätere Erinnerung."
+        },
+        "zurueck": {
+          "name": "Entwarnung",
+          "description": "Kurze Nachricht, wenn der Loop wieder läuft."
+        },
+        "handys": {
+          "name": "Handys",
+          "description": "Namen der Benachrichtigungsdienste, leer = wie bei den übrigen Nachrichten."
+        },
+        "laut": {
+          "name": "Laute Stufe testen",
+          "description": "Beim Test die laute Stufe schicken."
+        }
+      }
     }
   }
 }
