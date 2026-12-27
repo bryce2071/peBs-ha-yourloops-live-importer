@@ -50,7 +50,8 @@ to Nightscout. For display and analysis only – not a medical device. German us
   der Integration als Bilder, Balken und Kacheln statt Tabellen. `bereich: kopf` (Überschrift, Stand und Aktualisieren-Knopf mit
   Rückmeldung), `jetzt` (Glukose, Loop, Reservoir, letzte
   Ereignisse), `heute`, `statistik` (heute/7/14 Tage) oder `technik` (Laufzeiten, Modi, Mahlzeitgrößen,
-  Sicherheitsbasal, Änderungen) oder `loopalarm` (Alarm „Loop unterbrochen“ einstellen). Antippen öffnet den Verlauf; `hilfe: false` blendet die Erklärung aus.
+  Sicherheitsbasal, Änderungen) oder `loopalarm` (Alarm „Loop unterbrochen“ einstellen). Antippen öffnet den Verlauf; `hilfe: false` blendet die Erklärung aus. Optional zeigen
+  `nightscout_iob` und `nightscout_cob` (Sensor-IDs) bei `jetzt` unter „Insulin aktiv“ die Werte aus Nightscout.
 - **Loop-Alarm** (seit 3.8): Nachricht aufs Handy, wenn der Loop unterbrochen ist – mit einstellbarer Wartezeit, Wiederholung
   und lauter Stufe, laufender Uhr und Knöpfen für Ruhe und spätere Erinnerung. Eigene Android-Kanäle „Loop unterbrochen“ und
   „Loop unterbrochen – Alarm“, damit sich je Stufe ein eigener Ton wählen lässt. Einstellen in der Karte (`bereich: loopalarm`)
@@ -164,6 +165,7 @@ MIT – siehe [LICENSE](LICENSE).
 ## Haftungsausschluss
 
 Privates Hobbyprojekt – kostenlos und ohne Gewähr. Die Nutzung erfolgt auf eigene Gefahr; prüfe Ergebnisse und
-Einstellungen selbst, bevor du dich darauf verlässt.
+Einstellungen selbst, bevor du dich darauf verlässt. Kein Medizinprodukt und nicht für Therapieentscheidungen
+bestimmt; die Handy-Alarme ergänzen die Alarme des Diabetes-Systems, sie ersetzen sie nicht.
 
 *Private hobby project, provided free of charge and without any warranty – use at your own risk.*

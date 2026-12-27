@@ -69,8 +69,8 @@ Tests: `python -m pytest -q tests`.
   einem Tag Tragezeit bleibt die Säule leer). Zielbereich nach Wochentag kommt aus den Statistiken `yourloops:zeit_…`.
   Farben fest: Unterzucker `--s1`, hoher Zucker `--s2`, Gerät `--s3`, neutral `--s0`. Neue Zählregeln auch unten in der
   zugeklappten Erklärung der Karte beschreiben. Zusammenhänge zeigen, keine Ursachen oder Therapie-Tipps nennen.
-- **Hängt außerhalb des Repos daran:** Hinweiskarten „Pit: …“ auf der Startseite in Home Assistant und die Automation
-  „PitsBZ – Pumpenbatterie leer merken“ (ruft `yourloops.daten` auf und sucht `code` 51001). Ändern sich Feldnamen
+- **Hängt außerhalb des Repos daran:** Hinweiskarten „Vorname: …“ auf der Startseite in Home Assistant und die Automation
+  „… – Pumpenbatterie leer merken“ (ruft `yourloops.daten` auf und sucht `code` 51001). Ändern sich Feldnamen
   oder Entitäts-IDs, dort mitziehen.
 - **Tests:** `tests/test_meldungen.py`.
 
@@ -78,7 +78,7 @@ Tests: `python -m pytest -q tests`.
 
 - **Code-Feld (24.12.2026):** Tab „Diabetes-Daten“ (dashboard-diabetes-live, Pfad `diabetes`), sichtbar nur, solange ein Code nötig
   ist: `input_text.yourloops_code` + `script.yourloops_code_absenden` (nimmt nur Ziffern, leert das Feld, ruft `yourloops.code`),
-  dazu „Neu anmelden“ und eine zugeklappte Kurzanleitung. Dasselbe steckt in der Karte „Pit: YourLoops neu anmelden“ auf der
+  dazu „Neu anmelden“ und eine zugeklappte Kurzanleitung. Dasselbe steckt in der Karte „…: YourLoops neu anmelden“ auf der
   Startseite. Codes und Passwörter gibt nur der Nutzer ein, nie automatisch aus der Mail übernehmen.
 - **Alarm (27.12.2026):** „peBs Zugangs-Alarm“ meldet sich am Handy, wenn 30 Minuten keine Daten kommen
   (`binary_sensor.pebs_zugang_yourloops_daten`) oder 15 Minuten lang eine Anmeldung nötig ist
@@ -178,3 +178,6 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   README stehen lassen.
 - Tests, Beispiele und Kommentare nur mit erfundenen Namen und Orten (z. B. „Musterstadt“): keine echten Namen,
   Adressen, Koordinaten, Kennzeichen, Vertrags- oder Versichertennummern, Zugangsdaten oder Messwerte.
+- Seit 3.8.1 stehen die Nightscout-Sensoren für die Chips unter „Insulin aktiv“ nicht mehr fest in
+  `www/daten-karte.js`, sondern in der Kartenkonfiguration (`nightscout_iob`, `nightscout_cob`) – keine
+  Entitäts-IDs aus der eigenen Installation in den Code schreiben.

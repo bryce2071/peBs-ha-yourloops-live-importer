@@ -1,12 +1,13 @@
 /* peBs YourLoops Daten – aktuelle Werte, heute, Statistik und Technik als Bilder, Balken und Kacheln
  * type: custom:pebs-yourloops-daten-karte
  * bereich: jetzt        # kopf | jetzt | heute | statistik | technik | loopalarm
+ * nightscout_iob: sensor.…  # optional, bei „jetzt“: Insulin aktiv laut Nightscout (Chip unter „Insulin aktiv“)
+ * nightscout_cob: sensor.…  # optional, bei „jetzt“: Kohlenhydrate aktiv laut Nightscout
  */
 (() => {
   const TAG = "pebs-yourloops-daten-karte";
   if (customElements.get(TAG)) return;
   const P = "sensor.yourloops_", B = "binary_sensor.yourloops_", STD = 3600e3, TAGMS = 24 * STD;
-  const NS_IOB = "sensor.peter_pitsbz_nightscout_insulin_on_board", NS_COB = "sensor.peter_pitsbz_nightscout_carbs_on_board";
   const BEREICHE = ["kopf", "jetzt", "heute", "statistik", "technik", "loopalarm"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const da = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
@@ -501,9 +502,10 @@
       const r = P + "reservoir_fuellstand", pr = Number(this._a(r, "prozent")), leer = this._v(P + "reservoir_leer"), stunden = Number(this._a(r, "reicht_noch_stunden"));
       const tank = this._kachel({ e: r, f: !da(this._v(r)) ? "grau" : da(this._a(r, "reicht_noch_stunden")) && stunden < 12 ? "orange" : "tuerkis", i: "mdi:cup-water", n: "Reservoir", r: "geschätzt",
         x: `<div class="tank"><div class="behaelter"><i style="height:${klemme(pr || 0, 0, 100)}%"></i><b>${da(this._a(r, "prozent")) ? zahl(pr) + " %" : "–"}</b></div><div><div class="w" style="margin:0">${zahl(this._v(r))} <small>IE</small></div><div class="z">${leer ? `reicht bis etwa ${esc(this._datum(leer, { weekday: "short" }))} ${this._tag(leer)}<br>${this._noch(leer)}` : ""}</div></div></div>` });
-      const iob = P + "insulin_aktiv";
+      const iob = P + "insulin_aktiv", ns = (k) => (this._c[k] ? this._v(this._c[k]) : null);
+      const nsIob = ns("nightscout_iob"), nsCob = ns("nightscout_cob");
       const aktiv = this._kachel({ e: iob, f: "lila", i: "mdi:needle", n: "Insulin aktiv", w: zahl(this._v(iob), 1), u: "IE", t: `laut DBLG1 beim Bolus um ${this._uhrzeit(this._a(iob, "zeit"))} Uhr`,
-        x: this._chips([this._v(NS_IOB) !== null && ["mdi:needle", `Nightscout ${zahl(this._v(NS_IOB), 1)} IE`], this._v(NS_COB) !== null && ["mdi:food-apple-outline", `KH aktiv ${zahl(this._v(NS_COB))} g`]]) });
+        x: this._chips([nsIob !== null && ["mdi:needle", `Nightscout ${zahl(nsIob, 1)} IE`], nsCob !== null && ["mdi:food-apple-outline", `KH aktiv ${zahl(nsCob)} g`]]) });
 
       const b = P + "letzter_bolus", m = P + "letzte_mahlzeit", x = P + "letzte_extra_kh", a = P + "letzter_alarm", art = this._a(a, "art");
       const zul = this._kachel({ e: b, f: "lila", i: "mdi:needle", n: "Letzter Bolus", r: this._wann(this._a(b, "zeit")), w: zahl(this._v(b), 2), u: "IE", t: `${this._zeitpunkt(this._a(b, "zeit"))} · ${this._a(b, "art") || "–"}`, x: this._chips([da(this._a(b, "insulin_aktiv_dabei")) && ["mdi:water-percent", `${zahl(this._a(b, "insulin_aktiv_dabei"), 1)} IE aktiv`]]) })
