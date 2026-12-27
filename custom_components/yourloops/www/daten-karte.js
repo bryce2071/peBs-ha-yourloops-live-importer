@@ -18,7 +18,7 @@
   const STATUS = { ok: "Verbunden", code_noetig: "Code nötig", anmeldung_noetig: "Anmeldung nötig", anmeldung_fehlgeschlagen: "Anmeldung fehlgeschlagen", keine_zugangsdaten: "Zugangsdaten fehlen", kein_patient: "Kein Patient freigegeben", kein_zugriff: "Kein Zugriff", fehler: "Fehler" };
 
   const HILFE = {
-    jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht, wann zuletzt aktualisiert wurde und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
+    jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht mit Datum und Uhrzeit, wann zuletzt aktualisiert wurde, und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
       "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. Grau heißt: Der Wert ist älter als 20 Minuten.",
       "<b>Loop:</b> grün = läuft, orange = nicht in Betrieb (dann läuft die Sicherheitsbasalrate) mit der Zeit seit dem Umschalten.",
       "<b>Insulin aktiv (DBLG1)</b> ist der Stand beim letzten Bolus und kann deshalb älter sein; Nightscout rechnet laufend selbst.",
@@ -364,6 +364,16 @@
     }
   `;
 
+  // ------------------------------------------------------------------ Zeile „Zuletzt aktualisiert“ (gleich in allen peBs-Karten)
+  // Steht neben jedem Aktualisieren-Knopf: immer mit Datum und Uhrzeit, z. B. „Zuletzt aktualisiert: 27.12.2026, 17:13 Uhr“.
+  // zeit: ISO-Text, Millisekunden oder leer (dann „noch nie“). Reiner Text ohne HTML.
+  const pebsStand = (zeit) => {
+    const d = new Date(typeof zeit === "string" ? zeit.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T") : zeit || NaN);
+    if (Number.isNaN(d.getTime())) return "Zuletzt aktualisiert: noch nie";
+    const z = (n) => String(n).padStart(2, "0");
+    return `Zuletzt aktualisiert: ${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())} Uhr`;
+  };
+
   class Karte extends HTMLElement {
     constructor() {
       super();
@@ -434,7 +444,7 @@
     // ---------------------------------------------------------------- Kopf mit Aktualisieren-Knopf
     _kopf() {
       const st = P + "status", wert = this._v(st), ok = wert === "ok", fehler = this._a(st, "fehler"), abruf = this._a(st, "letzter_abruf");
-      const stand = `Zuletzt aktualisiert ${this._uhrzeit(abruf)} Uhr`, neu = this._neues || `Daten von ${this._uhrzeit(this._v(P + "letzte_daten"))} Uhr`;
+      const stand = pebsStand(abruf), neu = this._neues || `Daten von ${this._uhrzeit(this._v(P + "letzte_daten"))} Uhr`;
       const text = ok ? `${stand} · ${neu}` : `${[STATUS[wert] || wert || "Keine Verbindung", fehler].filter(Boolean).join(": ")}${abruf ? ` · ${stand}` : ""}`;
       return `<div class="kopf"><h2>${icon("mdi:cloud-sync-outline")}${esc(this._c.titel || "YourLoops (DBLG1)")}</h2><div class="rechts"><span class="${ok ? "" : "schlecht"}" role="status">${esc(text)}</span><button type="button" id="neu" data-pebs-ak title="Jetzt bei YourLoops nachfragen">${icon("mdi:refresh")}<span>Aktualisieren</span></button></div></div>`;
     }
