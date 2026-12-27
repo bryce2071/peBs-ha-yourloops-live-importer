@@ -818,6 +818,7 @@ def installieren() -> None:
         Coerce=Coerce,
         All=All,
         Range=Range,
+        In=Range,
         ALLOW_EXTRA="allow_extra",
     )
     _modul("homeassistant")

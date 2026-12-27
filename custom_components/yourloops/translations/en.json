@@ -156,6 +156,68 @@
           "description": "Period until now. 0 = everything."
         }
       }
+    },
+    "vergleich": {
+      "name": "Compare periods",
+      "description": "Compares two periods using the glucose values in Nightscout (read only) and stores the result.",
+      "fields": {
+        "aktion": {
+          "name": "Action",
+          "description": "stand = list saved comparisons, starten = run a new one, loeschen and zurueckholen need the id."
+        },
+        "a_von": {
+          "name": "Period A from",
+          "description": "First day of period A."
+        },
+        "a_bis": {
+          "name": "Period A to",
+          "description": "Last day of period A."
+        },
+        "a_name": {
+          "name": "Name of A",
+          "description": "Label used in the result."
+        },
+        "b_von": {
+          "name": "Period B from",
+          "description": "First day of period B."
+        },
+        "b_bis": {
+          "name": "Period B to",
+          "description": "Last day of period B."
+        },
+        "b_name": {
+          "name": "Name of B",
+          "description": "Label used in the result."
+        },
+        "name": {
+          "name": "Title",
+          "description": "Title of the saved comparison."
+        },
+        "stunden": {
+          "name": "Hours",
+          "description": "Only these hours (0 to 23). Empty = whole day."
+        },
+        "wochentage": {
+          "name": "Weekdays",
+          "description": "Only these weekdays (0 = Monday to 6 = Sunday). Empty = all."
+        },
+        "ohne": {
+          "name": "Skip days",
+          "description": "List with von (from), bis (to) and grund (reason)."
+        },
+        "neu_laden": {
+          "name": "Reload",
+          "description": "Fetch all days from Nightscout again instead of using the cache."
+        },
+        "warten": {
+          "name": "Wait",
+          "description": "Respond only when the comparison is finished."
+        },
+        "id": {
+          "name": "ID",
+          "description": "ID of the saved comparison (to delete or restore)."
+        }
+      }
     }
   }
 }

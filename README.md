@@ -51,6 +51,11 @@ to Nightscout. For display and analysis only – not a medical device. German us
   Rückmeldung), `jetzt` (Glukose, Loop, Reservoir, letzte
   Ereignisse), `heute`, `statistik` (heute/7/14 Tage) oder `technik` (Laufzeiten, Modi, Mahlzeitgrößen,
   Sicherheitsbasal, Änderungen). Antippen öffnet den Verlauf; `hilfe: false` blendet die Erklärung aus.
+- **Karte „peBs YourLoops Vergleich“** (`custom:pebs-yourloops-vergleich-karte`, wird mit der Integration geladen): zwei
+  Zeiträume gegenüberstellen, zum Beispiel die Zeit vor und nach dem Umstieg auf das DBLG1. Vorlagen oder freie Daten, auf
+  Wunsch nur bestimmte Uhrzeiten und Wochentage, einzelne Tage lassen sich auslassen. Grundlage sind die Zuckerwerte aus
+  Nightscout (nur gelesen), Ergebnisse bleiben gespeichert, bis man sie löscht. `vorher_name` benennt die Zeit vor dem DBLG1.
+  Am besten in einer Ansicht vom Typ „Panel“.
 - **Nightscout (optional):** Boli („Correction Bolus“), Mahlzeiten („Meal Bolus“ mit KH), Extra-KH („Carb
   Correction“), Basal („Temp Basal“), Alarme („Note“), Sport, BZ-Messung, Reservoir-, Katheter- und Sensorwechsel.
   Doppelte werden vermieden. CGM-Werte werden nicht übertragen.
@@ -101,6 +106,7 @@ nachgeladen (je Woche ein Abruf, rund eine Minute für drei Monate).
 | `yourloops.code` | Code aus der E-Mail eingeben. |
 | `yourloops.daten` | Gibt die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme, Wechsel …) als Antwort zurück, ohne neuen Abruf. `stunden` (Standard 30, Glukose reicht 50 Stunden zurück), `arten` z. B. `[cbg, bolus, mahlzeit]`. Nutzt z. B. [peBs Diabetes-Live-Auswertung](https://github.com/bryce2071/peBs-diabetes-live-auswertung). |
 | `yourloops.meldungen` | Gibt alle gesammelten Meldungen und Wechsel seit Datenbeginn zurück (`tage: 90` begrenzt den Zeitraum); Grundlage der Karte. |
+| `yourloops.vergleich` | Zwei Zeiträume vergleichen: `aktion: starten` mit `a_von`, `a_bis`, `b_von`, `b_bis`, dazu auf Wunsch `a_name`, `b_name`, `name`, `stunden`, `wochentage` (0 = Montag), `ohne`, `neu_laden`. `stand` zeigt die gespeicherten Auswertungen, `loeschen` und `zurueckholen` brauchen die `id`. |
 
 Alle Dienste liefern auf Wunsch eine Antwort mit dem Ergebnis.
 

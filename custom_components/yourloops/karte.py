@@ -1,4 +1,4 @@
-"""Liefert die Karten „peBs YourLoops Meldungen“ und „peBs YourLoops Daten“ aus (kein Ressourcen-Eintrag nötig)."""
+"""Liefert die Karten „peBs YourLoops Meldungen“, „… Daten“ und „… Vergleich“ aus (kein Ressourcen-Eintrag nötig)."""
 
 from __future__ import annotations
 

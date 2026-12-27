@@ -2,12 +2,16 @@
 
 ## Überblick
 
-Domain `yourloops`, Karten `custom:pebs-yourloops-meldungen-karte` und `custom:pebs-yourloops-daten-karte`,
+Domain `yourloops`, Karten `custom:pebs-yourloops-meldungen-karte`, `custom:pebs-yourloops-daten-karte` und
+`custom:pebs-yourloops-vergleich-karte`,
 Daten in `<config>/yourloops/`. Nur Anzeige und Auswertung.
 
 - Abruf alle 5 Minuten: aktuelle Werte, Summen, Statistik, Wechsel, Modi, Therapie-Einstellungen, Reservoir-Schätzung.
 - Anmeldung mit E-Mail-Code und Sperrschutz, auf Wunsch Weitergabe an Nightscout.
 - Meldungen dauerhaft gesammelt, mit Suche, Statistiken und Diagrammen.
+- Vergleich zweier Zeiträume (seit 3.6.0) aus den Zuckerwerten in Nightscout (nur lesen): Auswertungen in `vergleich.json`
+  (mit Papierkorb), geladene Tage als Stundentabellen in `vergleich_tage.json`. Gleiche Zeiträume und Eingrenzung = vorhandene
+  Auswertung auffrischen, keine zweite anlegen.
 - Dienst `daten` ist die Quelle für peBs Diabetes-Live-Auswertung (`yourloops.daten`) – ändern sich Felder, dort mitziehen.
 
 ## Thema → Datei
@@ -22,6 +26,9 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Zugriff auf YourLoops und Nightscout | `netz.py` | `api_get`, `ns` |
 | Auswertung der Daten | `logik.py` | `kern` |
 | Sammlung der Meldungen und Wechsel | `archiv.py` | `mischen`, `liste` |
+| Vergleich: Eingaben prüfen, Rechnung, Ablage | `vergleich.py` | `auftrag`, `auswerten`, `ablegen` |
+| Vergleich: Dienst, Laden aus Nightscout, Fortschritt | `kern.py` | `_dienst_vergleich`, `_vergleichen` |
+| Karte Vergleich: Formular, Vorlagen, Ergebnis | `www/vergleich-karte.js` | `_vorlagen`, `_pruefen`, `_warten`, `_ergebnis` |
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
 | Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |

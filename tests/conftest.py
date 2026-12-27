@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import time
 from typing import Any
+from urllib.parse import parse_qsl
 
 import pytest
 
@@ -71,6 +72,8 @@ class FakeNetz:
         self.auth_antworten: list[dict[str, Any]] = []
         self.ns_docs: list[dict[str, Any]] = []
         self.ns_status = 200
+        self.sgv_status = 200
+        self.sgv: Any = lambda t: 120  # Zuckerwert je Zeitpunkt (ms), None = keiner
         self.datenbeginn = ha_attrappe.UHR.utcnow() - timedelta(days=3)
         self.ende: datetime | None = None  # bis wann Daten da sind (Standard: jetzt, auf 5 min abgerundet)
         self.patienten_status = 200
@@ -119,6 +122,19 @@ class FakeNetz:
             if self.ns_status == 200:
                 self.ns_docs.extend(inhalt)
             return {"status": self.ns_status, "daten": [] if self.ns_status == 200 else None, "text": ""}
+        if pfad.startswith("/api/v1/entries/sgv.json?"):
+            if self.sgv_status != 200:
+                return {"status": self.sgv_status, "daten": None, "text": ""}
+            q = dict(parse_qsl(pfad.split("?", 1)[1]))
+            von, bis = int(q["find[date][$gte]"]), int(q["find[date][$lt]"])
+            return {
+                "status": 200,
+                "daten": [
+                    {"date": t, "sgv": self.sgv(t), "device": "Sensor"}
+                    for t in range(von, bis, 300000)
+                    if self.sgv(t) is not None
+                ],
+            }
         return {"status": 404, "daten": None, "text": ""}
 
     def anzahl(self, art: str, wert: str | None = None) -> int:

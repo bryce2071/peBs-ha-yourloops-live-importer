@@ -91,3 +91,67 @@ meldungen:
           step: 1
           mode: box
           unit_of_measurement: d
+
+vergleich:
+  fields:
+    aktion:
+      default: stand
+      example: starten
+      selector:
+        select:
+          options:
+            - stand
+            - starten
+            - loeschen
+            - zurueckholen
+    a_von:
+      example: "2025-09-12"
+      selector:
+        date:
+    a_bis:
+      example: "2025-12-26"
+      selector:
+        date:
+    a_name:
+      example: "Vorher"
+      selector:
+        text:
+    b_von:
+      example: "2026-09-12"
+      selector:
+        date:
+    b_bis:
+      example: "2026-12-26"
+      selector:
+        date:
+    b_name:
+      example: "DBLG1"
+      selector:
+        text:
+    name:
+      example: "DBLG1 gegen Vorjahr"
+      selector:
+        text:
+    stunden:
+      example: [0, 1, 2, 3, 4, 5]
+      selector:
+        object:
+    wochentage:
+      example: [5, 6]
+      selector:
+        object:
+    ohne:
+      example: [{"von": "2026-12-01", "bis": "2026-12-03", "grund": "krank"}]
+      selector:
+        object:
+    neu_laden:
+      default: false
+      selector:
+        boolean:
+    warten:
+      default: true
+      selector:
+        boolean:
+    id:
+      selector:
+        text:

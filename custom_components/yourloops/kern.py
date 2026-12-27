@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import archiv, logik, netz, speicher
+from . import archiv, logik, netz, speicher, vergleich
 from .beschreibung import PARAMETER, SENSOREN
 from .const import (
     AKTION_CODE,
@@ -151,6 +151,8 @@ class YourLoopsKern:
         self._reservoir_sperre = asyncio.Lock()
         self._archiv: dict[str, Any] | None = None
         self._archiv_sperre = asyncio.Lock()
+        self._vergleich_sperre = asyncio.Lock()
+        self._vergleich_lauf: dict[str, Any] | None = None  # Stand der laufenden bzw. letzten Auswertung
         self._abmelden: list[Callable[[], None]] = []
         self._gestoppt = False
 
@@ -1157,6 +1159,8 @@ class YourLoopsKern:
             return await self._dienst_daten(daten.get("stunden", 30), daten.get("arten"))
         if name == "meldungen":
             return await self._dienst_meldungen(daten.get("tage", 0))
+        if name == "vergleich":
+            return await self._dienst_vergleich(daten)
         return {"ergebnis": "fehler", "text": "unbekannter Dienst"}
 
     async def _dienst_daten(self, stunden: Any, arten: Any) -> dict[str, Any]:
@@ -1222,6 +1226,93 @@ class YourLoopsKern:
             "anzahl": len(eintraege),
             "eintraege": eintraege,
         }
+
+    # ------------------------------------------------------------------ Vergleich zweier Zeiträume
+
+    async def _vergleich_stand(self) -> dict[str, Any]:
+        daten = await self._json("vergleich.json", {})
+        werte = self._tage or await self._json("tage.json", {})
+        mit = sorted(k for k, v in (werte.get("tage") or {}).items() if (v.get("n") or 0) > 0)
+        return {
+            "ergebnis": "ok",
+            "version": VERSION,
+            "heute": dt_util.now().date().isoformat(),
+            "nightscout": bool(self._zugang()["ns_url"]),
+            "erster_tag": mit[0] if mit else None,  # erster Tag mit DBLG1-Zuckerwerten
+            "lauf": self._vergleich_lauf,
+            "auswertungen": daten.get("auswertungen") or [],
+        }
+
+    async def _dienst_vergleich(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Zwei Zeiträume vergleichen, Ergebnisse speichern, löschen und zurückholen."""
+        aktion = d.get("aktion") or "stand"
+        try:
+            if aktion in ("loeschen", "zurueckholen"):
+                async with self._vergleich_sperre:
+                    daten = await self._json("vergleich.json", {})
+                    await self._json_schreiben("vergleich.json", getattr(vergleich, aktion)(daten, str(d.get("id") or "")))
+            elif aktion == "starten":
+                if self._vergleich_lauf and self._vergleich_lauf["phase"] == "laeuft":
+                    raise vergleich.Eingabefehler("Es läuft schon eine Auswertung.")
+                if not self._zugang()["ns_url"]:
+                    raise vergleich.Eingabefehler("In der Integration ist keine Nightscout-Adresse eingetragen.")
+                a = vergleich.auftrag(d, dt_util.now().date())
+                self._vergleich_lauf = {"phase": "laeuft", "fertig": 0, "gesamt": 0, "name": a["name"]}
+                lauf = self._vergleichen(a, bool(d.get("neu_laden")))
+                if d.get("warten", True):
+                    await lauf
+                    if self._vergleich_lauf["phase"] == "fehler":
+                        raise vergleich.Eingabefehler(self._vergleich_lauf["text"])
+                else:
+                    self._hintergrund(lauf, "vergleich")
+        except vergleich.Eingabefehler as err:
+            return {"ergebnis": "fehler", "text": str(err)}
+        return await self._vergleich_stand()
+
+    async def _vergleichen(self, a: dict[str, Any], neu_laden: bool) -> None:
+        """Fehlende Tage aus Nightscout holen (nur lesen), rechnen, dauerhaft in vergleich.json ablegen."""
+        lauf = self._vergleich_lauf
+        try:
+            async with self._vergleich_sperre:
+                zugang, heute = self._zugang(), dt_util.now().date()
+                puffer = await self._json("vergleich_tage.json", {})
+                gut = isinstance(puffer, dict) and puffer.get("f") == vergleich.FORMAT and puffer.get("zone") == self.zone
+                tage = dict(puffer.get("tage") or {}) if gut else {}
+                von, bis = vergleich.grenzen(a)
+                bloecke = vergleich.fehlende({} if neu_laden else tage, von, bis, heute)
+                lauf["gesamt"] = len(bloecke)
+                try:
+                    for i, (x, y) in enumerate(bloecke):
+                        r = await self._ns(
+                            zugang["ns_url"], zugang["ns_token"] or None, "GET", vergleich.pfad(x, y, self.zone)
+                        )
+                        if r["status"] != 200 or not isinstance(r.get("daten"), list):
+                            grund = f"HTTP {r['status']}" if r["status"] else r.get("text") or "keine Verbindung"
+                            raise vergleich.Eingabefehler(f"Nightscout hat nicht geantwortet ({grund}). Bitte später noch einmal.")
+                        if len(r["daten"]) >= vergleich.MAX_WERTE:
+                            raise vergleich.Eingabefehler("Nightscout liefert ungewöhnlich viele Werte, Auswertung abgebrochen.")
+                        tage.update(
+                            await self.hass.async_add_executor_job(vergleich.tage_bilden, r["daten"], x, y, self.zone)
+                        )
+                        lauf["fertig"] = i + 1
+                finally:
+                    if lauf["fertig"]:
+                        await self._json_schreiben(
+                            "vergleich_tage.json", {"f": vergleich.FORMAT, "zone": self.zone, "tage": tage}
+                        )
+                ergebnis = await self.hass.async_add_executor_job(vergleich.auswerten, tage, a)
+                daten = await self._json("vergleich.json", {})
+                daten, kennung, alt = vergleich.ablegen(daten, a, ergebnis, uuid.uuid4().hex[:12], _utc_jetzt())
+                await self._json_schreiben("vergleich.json", daten)
+            lauf.update(phase="fertig", id=kennung, ersetzt=alt)
+        except vergleich.Eingabefehler as err:
+            lauf.update(phase="fehler", text=str(err))
+        except Exception as err:  # noqa: BLE001 – Karte soll nicht ewig „läuft“ zeigen; Text ohne Adresse und Token
+            _LOGGER.error("Vergleich fehlgeschlagen: %s", type(err).__name__)
+            lauf.update(phase="fehler", text=f"Unerwarteter Fehler ({type(err).__name__}).")
+        finally:
+            if lauf["phase"] == "laeuft":  # abgebrochen, z. B. beim Beenden
+                lauf.update(phase="fehler", text="Die Auswertung wurde abgebrochen.")
 
     async def _dienst_abrufen(self, probelauf: bool, token_erneuern: bool, rueckblick_neu: bool) -> dict[str, Any]:
         """Jetzt Daten von YourLoops holen (sonst alle 5 Minuten)."""

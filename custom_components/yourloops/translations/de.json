@@ -156,6 +156,68 @@
           "description": "Zeitraum bis jetzt. 0 = alles."
         }
       }
+    },
+    "vergleich": {
+      "name": "Zeiträume vergleichen",
+      "description": "Vergleicht zwei Zeiträume anhand der Zuckerwerte aus Nightscout (nur lesen) und speichert das Ergebnis.",
+      "fields": {
+        "aktion": {
+          "name": "Aktion",
+          "description": "stand = gespeicherte Auswertungen zeigen, starten = neue Auswertung, loeschen und zurueckholen brauchen die id."
+        },
+        "a_von": {
+          "name": "Zeitraum A von",
+          "description": "Erster Tag von Zeitraum A."
+        },
+        "a_bis": {
+          "name": "Zeitraum A bis",
+          "description": "Letzter Tag von Zeitraum A."
+        },
+        "a_name": {
+          "name": "Name von A",
+          "description": "Bezeichnung in der Auswertung."
+        },
+        "b_von": {
+          "name": "Zeitraum B von",
+          "description": "Erster Tag von Zeitraum B."
+        },
+        "b_bis": {
+          "name": "Zeitraum B bis",
+          "description": "Letzter Tag von Zeitraum B."
+        },
+        "b_name": {
+          "name": "Name von B",
+          "description": "Bezeichnung in der Auswertung."
+        },
+        "name": {
+          "name": "Titel",
+          "description": "Titel der gespeicherten Auswertung."
+        },
+        "stunden": {
+          "name": "Stunden",
+          "description": "Nur diese Stunden (0 bis 23). Leer = ganzer Tag."
+        },
+        "wochentage": {
+          "name": "Wochentage",
+          "description": "Nur diese Wochentage (0 = Montag bis 6 = Sonntag). Leer = alle."
+        },
+        "ohne": {
+          "name": "Tage auslassen",
+          "description": "Liste mit von, bis und grund."
+        },
+        "neu_laden": {
+          "name": "Neu laden",
+          "description": "Alle Tage frisch aus Nightscout holen statt aus dem Zwischenspeicher."
+        },
+        "warten": {
+          "name": "Warten",
+          "description": "Erst antworten, wenn die Auswertung fertig ist."
+        },
+        "id": {
+          "name": "Kennung",
+          "description": "Kennung der gespeicherten Auswertung (zum Löschen oder Zurückholen)."
+        }
+      }
     }
   }
 }

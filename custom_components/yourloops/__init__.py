@@ -60,6 +60,19 @@ SCHEMAS = {
     "meldungen": vol.Schema(
         {vol.Optional("tage", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=3650))}
     ),
+    "vergleich": vol.Schema(
+        {
+            vol.Optional("aktion", default="stand"): vol.In(["stand", "starten", "loeschen", "zurueckholen"]),
+            vol.Optional("id"): cv.string,
+            vol.Optional("name"): cv.string,
+            **{vol.Optional(f"{z}_{x}"): cv.string for z in ("a", "b") for x in ("von", "bis", "name")},
+            vol.Optional("stunden"): vol.All(cv.ensure_list, [vol.Coerce(int)]),
+            vol.Optional("wochentage"): vol.All(cv.ensure_list, [vol.Coerce(int)]),
+            vol.Optional("ohne"): vol.All(cv.ensure_list, [dict]),
+            vol.Optional("neu_laden", default=False): cv.boolean,
+            vol.Optional("warten", default=True): cv.boolean,
+        }
+    ),
 }
 
 type YourLoopsConfigEntry = ConfigEntry[YourLoopsKern]
