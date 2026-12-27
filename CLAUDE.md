@@ -74,6 +74,19 @@ Tests: `python -m pytest -q tests`.
   oder Entitäts-IDs, dort mitziehen.
 - **Tests:** `tests/test_meldungen.py`.
 
+## Code-Feld und Alarm in Home Assistant (außerhalb des Repos)
+
+- **Code-Feld (24.12.2026):** Tab „Diabetes-Daten“ (dashboard-diabetes-live, Pfad `diabetes`), sichtbar nur, solange ein Code nötig
+  ist: `input_text.yourloops_code` + `script.yourloops_code_absenden` (nimmt nur Ziffern, leert das Feld, ruft `yourloops.code`),
+  dazu „Neu anmelden“ und eine zugeklappte Kurzanleitung. Dasselbe steckt in der Karte „Pit: YourLoops neu anmelden“ auf der
+  Startseite. Codes und Passwörter gibt nur der Nutzer ein, nie automatisch aus der Mail übernehmen.
+- **Alarm (27.12.2026):** „peBs Zugangs-Alarm“ meldet sich am Handy, wenn 30 Minuten keine Daten kommen
+  (`binary_sensor.pebs_zugang_yourloops_daten`) oder 15 Minuten lang eine Anmeldung nötig ist
+  (`binary_sensor.pebs_zugang_yourloops_anmeldung`), alle 10 Minuten und zunehmend lauter, und blendet je eine Karte auf der
+  Startseite ein. Beschreibung: `www/peBs-zugaenge/README.md` in Home Assistant.
+- Beides hängt an den Status-Werten (`code_noetig`, `anmeldung_noetig`, `anmeldung_fehlgeschlagen`, `keine_zugangsdaten`), an
+  `sensor.yourloops_letzte_daten` und am Attribut `nightscout` („HTTP 401/403“). Nicht umbenennen, ohne dort mitzuziehen.
+
 ## Vergleich zweier Zeiträume (seit 3.6.0)
 
 - **Ablauf:** Karte → Dienst `yourloops.vergleich` (`aktion: starten`, `warten: false`) → Lauf im Hintergrund; die Karte fragt
