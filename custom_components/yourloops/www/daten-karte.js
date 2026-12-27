@@ -1,13 +1,13 @@
 /* peBs YourLoops Daten – aktuelle Werte, heute, Statistik und Technik als Bilder, Balken und Kacheln
  * type: custom:pebs-yourloops-daten-karte
- * bereich: jetzt        # jetzt | heute | statistik | technik
+ * bereich: jetzt        # kopf | jetzt | heute | statistik | technik
  */
 (() => {
   const TAG = "pebs-yourloops-daten-karte";
   if (customElements.get(TAG)) return;
   const P = "sensor.yourloops_", B = "binary_sensor.yourloops_", STD = 3600e3, TAGMS = 24 * STD;
   const NS_IOB = "sensor.peter_pitsbz_nightscout_insulin_on_board", NS_COB = "sensor.peter_pitsbz_nightscout_carbs_on_board";
-  const BEREICHE = ["jetzt", "heute", "statistik", "technik"];
+  const BEREICHE = ["kopf", "jetzt", "heute", "statistik", "technik"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const da = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const zahl = (v, n = 0) => (da(v) ? Number(v).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: n }) : "–");
@@ -15,8 +15,11 @@
   const stufe = (v) => (!da(v) ? "grau" : v < 70 ? "rot" : v <= 180 ? "gruen" : v <= 250 ? "orange" : "dunkel");
   const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  const STATUS = { ok: "Verbunden", code_noetig: "Code nötig", anmeldung_noetig: "Anmeldung nötig", anmeldung_fehlgeschlagen: "Anmeldung fehlgeschlagen", keine_zugangsdaten: "Zugangsdaten fehlen", kein_patient: "Kein Patient freigegeben", kein_zugriff: "Kein Zugriff", fehler: "Fehler" };
+
   const HILFE = {
-    jetzt: ["Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. Grau heißt: Der Wert ist älter als 20 Minuten.",
+    jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, danach steht dort das Ergebnis. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
+      "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. Grau heißt: Der Wert ist älter als 20 Minuten.",
       "<b>Loop:</b> grün = läuft, orange = nicht in Betrieb (dann läuft die Sicherheitsbasalrate) mit der Zeit seit dem Umschalten.",
       "<b>Insulin aktiv (DBLG1)</b> ist der Stand beim letzten Bolus und kann deshalb älter sein; Nightscout rechnet laufend selbst.",
       "<b>Reservoir</b> ist geschätzt: Füllmenge minus abgegebenes Insulin."],
@@ -52,6 +55,11 @@
   .stapel{display:flex;gap:2px;height:18px;border-radius:9px;overflow:hidden;margin-top:10px}.stapel i{min-width:3px}
   .leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px;margin-top:7px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
   .b1{background:#a31515}.b2{background:#e57373}.b3{background:#43a047}.b4{background:#ffb74d}.b5{background:#ef6c00}.i1{background:var(--blau)}.i2{background:var(--lila)}
+  .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:2px 4px}.kopf h2{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:500;--mdc-icon-size:24px}
+  .kopf .rechts{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2);text-align:right}.kopf .gut{color:var(--gruen);font-weight:500}.kopf .schlecht{color:var(--rot);font-weight:500}
+  .kopf button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--rand);border-radius:99px;background:var(--fl);color:var(--primary-color);font:inherit;font-weight:500;cursor:pointer;--mdc-icon-size:20px}
+  .kopf button:active{transform:scale(.95)}.kopf button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}.kopf button[aria-busy=true]{cursor:progress;opacity:.85}
+  .kopf button[aria-busy=true] ha-icon{animation:dreh 1s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
   /* Glukose */
   .held{color:#fff;border:0;overflow:hidden;background:linear-gradient(125deg,#1b7a3d,#35a85c)}
   .held.f-orange{background:linear-gradient(125deg,#b34700,#e2761b)}.held.f-dunkel{background:linear-gradient(125deg,#8f2408,#cf471a)}.held.f-rot{background:linear-gradient(125deg,#8e1515,#cf3636)}.held.f-grau{background:linear-gradient(125deg,#4a5058,#6d747c)}
@@ -95,7 +103,7 @@
         if (!k || String(w.getSelection?.() || document.getSelection() || "").length) return;
         this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: k.dataset.e }, bubbles: true, composed: true }));
       };
-      w.addEventListener("click", zeig);
+      w.addEventListener("click", (ev) => (ev.target.closest?.("#neu") ? this._abrufen() : zeig(ev)));
       w.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
       w.addEventListener("toggle", (ev) => { const d = ev.target.dataset?.d; if (d) this._offen[ev.target.open ? "add" : "delete"](d); }, true);
     }
@@ -109,7 +117,7 @@
     getCardSize() { return 6; }
     getGridOptions() { return { columns: "full", rows: "auto" }; }
     connectedCallback() { this._uhr = setInterval(() => { this._vorher = null; this._zeichnen(); }, 60000); }
-    disconnectedCallback() { clearInterval(this._uhr); }
+    disconnectedCallback() { clearInterval(this._uhr); clearTimeout(this._weg); }
     set hass(h) { this._h = h; this._zeichnen(); }
 
     // ---------------------------------------------------------------- Werte
@@ -145,6 +153,30 @@
     _legende(teile, u, n = 1) { return `<div class="leg">${teile.filter((t) => Number(t[2]) > 0.04).map((t) => `<span><i class="${t[0]}"></i>${esc(t[1])} <b>${zahl(t[2], n)} ${u}</b></span>`).join("")}</div>`; }
     _bereiche(e) { const a = (n) => Number(this._a(e, n)) || 0; return [["b1", "unter 54", a("sehr_niedrig")], ["b2", "54–69", a("niedrig")], ["b3", "im Ziel", a("ziel")], ["b4", "181–250", a("hoch")], ["b5", "über 250", a("sehr_hoch")]]; }
     _chips(l) { const x = l.filter(Boolean); return x.length ? `<div class="chips">${x.map(([i, t, aus]) => `<span${aus ? ' class="aus"' : ""}>${icon(i)}${esc(t)}</span>`).join("")}</div>` : ""; }
+
+    // ---------------------------------------------------------------- Kopf mit Aktualisieren-Knopf
+    _kopf() {
+      const st = P + "status", wert = this._v(st), ok = wert === "ok", m = this._meldung, fehler = this._a(st, "fehler");
+      const text = this._laeuft ? "Wird abgerufen …" : m ? m.text : ok ? `Abgerufen ${this._uhrzeit(this._a(st, "letzter_abruf"))} Uhr · Daten von ${this._uhrzeit(this._v(P + "letzte_daten"))} Uhr` : [STATUS[wert] || wert || "Keine Verbindung", fehler].filter(Boolean).join(": ");
+      const art = this._laeuft ? "" : m ? m.art : ok ? "" : "schlecht";
+      return `<div class="kopf"><h2>${icon("mdi:cloud-sync-outline")}${esc(this._c.titel || "YourLoops (DBLG1)")}</h2><div class="rechts"><span class="${art}" role="status">${esc(text)}</span><button id="neu" aria-busy="${!!this._laeuft}">${icon("mdi:refresh")}<span>Aktualisieren</span></button></div></div>`;
+    }
+    async _abrufen() {
+      if (this._laeuft || !this._h) return;
+      const vorher = +new Date(this._h.states[P + "status"]?.attributes?.letzte_daten || 0), start = Date.now();
+      clearTimeout(this._weg); this._laeuft = true; this._meldung = null; this._zeichnen(true);
+      let m;
+      try {
+        const erg = (await this._h.callService("yourloops", "abrufen", {}, undefined, false, true))?.response || {};
+        const bis = erg.letzte_daten || this._h.states[P + "status"]?.attributes?.letzte_daten;
+        if (erg.ergebnis && erg.ergebnis !== "ok") m = { art: "schlecht", text: `Nicht abgerufen: ${erg.text || STATUS[erg.ergebnis] || erg.ergebnis}${erg.status ? ` (HTTP ${erg.status})` : ""}` };
+        else if (+new Date(bis || 0) > vorher) m = { art: "gut", text: `Neue Daten bis ${this._uhrzeit(bis)} Uhr` };
+        else m = { art: "gut", text: `Abgerufen – noch nichts Neues seit ${this._uhrzeit(bis)} Uhr` };
+      } catch (e) { m = { art: "schlecht", text: `Nicht abgerufen: ${e?.message || "Home Assistant antwortet nicht"}` }; }
+      await new Promise((f) => { setTimeout(f, Math.max(0, 700 - (Date.now() - start))); }); // kurz sichtbar drehen
+      this._laeuft = false; this._meldung = m; this._zeichnen(true);
+      this._weg = setTimeout(() => { this._meldung = null; this._zeichnen(true); }, m.art === "gut" ? 20000 : 60000);
+    }
 
     // ---------------------------------------------------------------- Jetzt
     _jetzt() {
@@ -253,17 +285,20 @@
     }
 
     // ---------------------------------------------------------------- Zeichnen
-    _zeichnen() {
+    _zeichnen(sofort) {
       if (!this._c || !this._h) return;
-      if (this._vorher && [...this._vorher].every(([id, s]) => this._h.states[id] === s)) return;
+      if (!sofort && this._vorher && [...this._vorher].every(([id, s]) => this._h.states[id] === s)) return;
       const auswahl = this.shadowRoot.getSelection?.();
-      if (auswahl && String(auswahl).length) return; // Markiertes nicht wegzeichnen – kommt mit dem nächsten Wert
+      if (!sofort && auswahl && String(auswahl).length) return; // Markiertes nicht wegzeichnen – kommt mit dem nächsten Wert
       this._gelesen = new Map();
       const b = this._c.bereich, inhalt = this[`_${b}`]();
       this._vorher = this._gelesen;
-      const hilfe = this._c.hilfe === false ? "" : `<details class="hilfe" data-d="hilfe"${this._offen.has("hilfe") ? " open" : ""}><summary>${icon("mdi:help-circle-outline")}So funktioniert's</summary><ul>${[...HILFE[b], ALLE].map((x) => `<li>${x}</li>`).join("")}</ul></details>`;
+      const hilfe = this._c.hilfe === false || !HILFE[b] ? "" : `<details class="hilfe" data-d="hilfe"${this._offen.has("hilfe") ? " open" : ""}><summary>${icon("mdi:help-circle-outline")}So funktioniert's</summary><ul>${[...HILFE[b], ALLE].map((x) => `<li>${x}</li>`).join("")}</ul></details>`;
       const html = `<style>${CSS}</style><div class="alles">${inhalt}${hilfe}</div>`;
-      if (html !== this._html) { this._html = html; this.shadowRoot.innerHTML = html; }
+      if (html === this._html) return;
+      const fokus = this.shadowRoot.activeElement?.id === "neu";
+      this._html = html; this.shadowRoot.innerHTML = html;
+      if (fokus) this.shadowRoot.getElementById("neu")?.focus({ preventScroll: true });
     }
   }
   customElements.define(TAG, Karte);

@@ -882,6 +882,7 @@ class YourLoopsKern:
             "grund": grund,
             "arten": erg["arten"],
             "nightscout": ns_info,
+            "letzte_daten": attr.get("letzte_daten"),
             "sensoren": erg["sensoren"],
         }
 
