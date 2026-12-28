@@ -334,3 +334,31 @@ async def test_daten_dienst_liefert_gespeicherte_eintraege(hass, netz_attrappe) 
     assert {e["k"] for e in nur["eintraege"]} == {"cbg", "mahlzeit"}
     kurz = await dienst(hass, "daten", stunden=1)
     assert kurz["anzahl"] < alle["anzahl"]
+
+
+def test_weitere_zeitraeume() -> None:
+    """Gestern, Monate und 3-Monats-Abschnitte: nur vollständige Tage, fehlende werden gezählt."""
+    from datetime import date
+
+    from custom_components.yourloops import logik
+
+    def tag(b: list[int]) -> dict:
+        return {"n": sum(b), "s": sum(b) * 120, "q": sum(b) * 120 * 120, "b": b, "erw": 288}
+
+    def rechnen(jetzt: str, tage: dict) -> dict:
+        w = logik.kern("zeitraeume", {"tage": tage, "jetzt": jetzt, "zone": "Europe/Berlin"})
+        return {x["key"]: x for x in w["zeit_im_ziel_14_tage"]["zeitraeume"]}
+
+    tage = {(date(2026, 9, 11) + timedelta(days=i)).isoformat(): tag([0, 0, 100, 0, 0]) for i in range(108)}
+    tage["2026-12-27"] = tag([0, 0, 50, 50, 0])
+    z = rechnen("2026-12-28T20:00:00.000Z", tage)
+    assert z["gestern"]["ziel"] == 50 and z["vorgestern"]["ziel"] == 100
+    assert (z["dieser_monat"]["von"], z["dieser_monat"]["bis"], z["dieser_monat"]["tage"]) == ("2026-12-01", "2026-12-27", 27)
+    assert (z["letzter_monat"]["von"], z["letzter_monat"]["bis"], z["letzter_monat"]["tage_soll"]) == ("2026-11-01", "2026-11-30", 30)
+    assert (z["letzte_3_monate"]["von"], z["letzte_3_monate"]["tage"]) == ("2026-09-28", 91)
+    v = z["vorletzte_3_monate"]
+    assert (v["von"], v["bis"], v["tage"], v["tage_soll"]) == ("2026-06-28", "2026-09-27", 17, 92)
+    # Monatserster: dieser Monat hat noch keinen vollständigen Tag; Monatsende ohne gleichen Tag (31. → 28.2.)
+    z = rechnen("2027-01-01T12:00:00.000Z", tage)
+    assert z["dieser_monat"]["ziel"] is None and z["dieser_monat"]["bis"] is None and z["letzter_monat"]["von"] == "2026-12-01"
+    assert rechnen("2027-05-31T12:00:00.000Z", {})["letzte_3_monate"]["von"] == "2027-02-28"

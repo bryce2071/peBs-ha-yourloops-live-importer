@@ -1,6 +1,8 @@
 /* peBs YourLoops Daten – aktuelle Werte, heute, Statistik und Technik als Bilder, Balken und Kacheln
  * type: custom:pebs-yourloops-daten-karte
- * bereich: jetzt        # kopf | jetzt | heute | statistik | technik | loopalarm
+ * bereich: jetzt        # kopf | jetzt | heute | verlauf | statistik | langzeit | technik | loopalarm
+ * diagramme:            # nur bei „verlauf“ – je Eintrag eine Kachel mit Verlauf (ohne Angabe: Glukose, Basalrate, Insulin aktiv)
+ *   - entity: sensor.…  # name, stunden (Standard 24), art: glukose | stufen | linie, farbe: blau | lila | tuerkis …, icon
  * nightscout_iob: sensor.…  # optional, bei „jetzt“: Insulin aktiv laut Nightscout (Chip unter „Insulin aktiv“)
  * nightscout_cob: sensor.…  # optional, bei „jetzt“: Kohlenhydrate aktiv laut Nightscout
  */
@@ -8,7 +10,7 @@
   const TAG = "pebs-yourloops-daten-karte";
   if (customElements.get(TAG)) return;
   const P = "sensor.yourloops_", B = "binary_sensor.yourloops_", STD = 3600e3, TAGMS = 24 * STD;
-  const BEREICHE = ["kopf", "jetzt", "heute", "statistik", "technik", "loopalarm"];
+  const BEREICHE = ["kopf", "jetzt", "heute", "verlauf", "statistik", "langzeit", "technik", "loopalarm"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const da = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const zahl = (v, n = 0) => (da(v) ? Number(v).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: n }) : "–");
@@ -26,8 +28,16 @@
       "<b>Reservoir</b> ist geschätzt: Füllmenge minus abgegebenes Insulin."],
     heute: ["Alles seit Mitternacht. Der Ring zeigt die Zeit im Zielbereich, der Balken darunter die Verteilung.",
       "Bei Insulin, KH und Alarmen zeigt der Balken, wie viel vom Tagesschnitt der letzten 7 Tage heute schon erreicht ist."],
-    statistik: ["7 und 14 Tage sind vollständige Tage bis gestern, „heute“ läuft noch.",
+    verlauf: ["<b>Neu in 3.9 – Verläufe als Kacheln:</b> Oben steht der aktuelle Wert, darunter der Verlauf, unten Tiefst- und Höchstwert. Mit dem Finger oder der Maus über das Diagramm fahren zeigt Uhrzeit und Wert an dieser Stelle. Antippen der Überschrift öffnet den Verlauf in Home Assistant.",
+      "<b>Blutzucker:</b> Die Linie hat die Farbe des Bereichs: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der grüne Streifen ist der Zielbereich.",
+      "<b>Insulin aktiv (DBLG1)</b> kennt YourLoops nur zum Zeitpunkt eines Bolus. Dazwischen bleibt die Linie auf dem letzten Stand stehen, das Insulin wirkt in Wirklichkeit weiter ab. Jeder Punkt ist ein neuer Stand.",
+      "Die Kacheln holen den Verlauf alle 5 Minuten neu, der aktuelle Wert kommt sofort dazu."],
+    statistik: ["<b>Neu in 3.9 – mehr Zeiträume:</b> gestern, vorgestern, dieser und letzter Monat, letzte und vorletzte 3 Monate. Alles außer „heute“ rechnet mit vollständigen Tagen bis gestern. „Letzte 3 Monate“ läuft bis gestern, „vorletzte 3 Monate“ sind die drei Monate davor. Fehlen Tage, steht in Orange dabei, wie viele vorhanden sind.",
+      "7 und 14 Tage sind vollständige Tage bis gestern, „heute“ läuft noch.",
       "Haken und Ausrufezeichen beziehen sich auf die Ziele des internationalen Konsens: über 70 % im Zielbereich, unter 4 % unter 70, unter 25 % über 180, Schwankung höchstens 36 %."],
+    langzeit: ["<b>Neu in 3.9 – Langzeitverlauf als Kacheln:</b> Oben vier Diagramme je Woche (Montag bis Sonntag, letzte 17 Wochen), darunter drei je Tag (letzte 30 Tage). Mit dem Finger oder der Maus auf eine Säule gehen zeigt Datum und genaue Werte.",
+      "Gerechnet wird mit vollständigen Tagen bis gestern. Blasse Säulen und Punkte sind Wochen mit weniger als 5 Tagen Daten.",
+      "<b>Schwankung (CV)</b> ist der Durchschnitt der einzelnen Tage und deshalb meist kleiner als der Wert über 7 oder 14 Tage weiter oben. Die gestrichelte Linie ist das Ziel von höchstens 36 %."],
     technik: ["Die Balken zeigen, wie viel der Laufzeit schon vorbei ist: beim Sensor bis zum Ablauf, beim Reservoir bis zur Prognose, wann es leer ist.",
       "Der Verlauf der Sicherheitsbasalrate kommt aus den Einstellungen des DBLG1; der farbige Balken ist die aktuelle Stunde."],
   };
@@ -80,8 +90,27 @@
   /* Ring */
   .ringzeile{display:flex;align-items:center;gap:16px;margin-top:4px}.ring{position:relative;flex:none;width:104px;height:104px}.ring svg{width:100%;height:100%}.ring circle{fill:none;stroke-width:9}
   .ring .s{stroke:var(--leise)}.ring .b{stroke:var(--f);stroke-linecap:round}.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ring b{font-size:24px;line-height:28px}.ring span{font-size:12px;color:var(--t2)}
+  /* Verlauf */
+  .n[data-e]{cursor:pointer}.n[data-e]:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px;border-radius:8px}.n>ha-icon{color:var(--t2);--mdc-icon-size:20px}
+  .vk{display:flex;flex-direction:column}.vk .dia{margin-top:auto}.vk .chips{margin-bottom:14px}
+  .vw{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}.vw .w b{color:var(--f);font-weight:700;font-size:30px}
+  .dia{position:relative;height:190px;margin:12px 0 22px 34px;touch-action:pan-y;cursor:crosshair}.dia svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .dia .gitter{stroke:var(--rand);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.7}.dia .grenze{stroke:var(--gruen);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;opacity:.8}
+  .dia .linie{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .dia span{position:absolute;font-size:11.5px;line-height:14px;color:var(--t2);white-space:nowrap;pointer-events:none}.dia .y{right:100%;margin-right:7px;transform:translateY(-50%)}.dia .x{top:100%;margin-top:6px;transform:translateX(-50%)}
+  .dia .y.ziel{color:var(--gruen);font-weight:600}.dia em{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--fl);border:2px solid var(--f);pointer-events:none}
+  .dia em.jetzt{width:14px;height:14px;margin:-7px;background:var(--f);border:3px solid var(--fl);box-shadow:0 0 0 2px var(--f)}
+  .dia .zeiger{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--primary-text-color);opacity:.55;pointer-events:none}.dia .blase{top:-4px;padding:4px 9px;border-radius:9px;background:var(--primary-text-color);color:var(--fl);font-size:12.5px;line-height:17px;font-weight:600;z-index:1}
+  .dia .leer{inset:0;display:grid;place-items:center;font-size:13px;white-space:normal;text-align:center}
+  /* Langzeit */
+  .lang{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@container (min-width:680px){.lang{grid-template-columns:repeat(2,minmax(0,1fr))}.lang .doppelt{grid-column:span 2}}@container (min-width:1240px){.lang{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .sl{position:absolute;bottom:0;display:flex;flex-direction:column-reverse;gap:1.5px;border-radius:5px 5px 0 0;overflow:hidden;pointer-events:none}.sl i{display:block;flex:none;min-height:0}.blass{opacity:.4}
+  .dia em.p{width:11px;height:11px;margin:-5.5px;background:var(--p,var(--f));border:2px solid var(--fl)}.dia .blase.viel{white-space:pre;font-weight:500;line-height:18px}
+  .dia .wahl{position:absolute;top:0;bottom:0;background:var(--primary-text-color);opacity:.09;border-radius:5px;pointer-events:none}
+  .r1{background:var(--rot)}.r2{background:var(--orange)}.r3{background:var(--grau)}.t1{background:var(--tuerkis)}.g1{background:var(--gruen)}
   /* Statistik */
   .zeile{display:grid;grid-template-columns:64px 1fr 62px;align-items:center;gap:10px;margin-top:10px;font-size:14px}.zeile .stapel{margin:0;height:24px}.zeile b{font-size:18px;text-align:right}
+  .zeile.zr{grid-template-columns:minmax(118px,auto) 1fr 62px}.zr>span:first-child{width:clamp(118px,24cqi,190px);line-height:18px}.zr small{display:block;font-size:11.5px;line-height:15px;color:var(--t2)}.zr small.knapp{color:var(--orange)}.k hr{border:0;border-top:1px solid var(--rand);margin:12px 0 2px}
   .drei{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.drei div{background:var(--leise);border-radius:10px;padding:6px 4px;text-align:center;min-width:0}.drei b{display:block;font-size:16px;line-height:22px}.drei span{font-size:11.5px;color:var(--t2)}
   .drei .haupt{background:color-mix(in srgb,var(--f) 14%,transparent)}
   .urteil{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12.5px;--mdc-icon-size:17px;color:var(--t2)}.urteil.ja ha-icon{color:var(--gruen)}.urteil.nein ha-icon{color:var(--orange)}
@@ -418,12 +447,14 @@
         else zeig(ev);
       });
       w.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
+      for (const art of ["pointermove", "pointerdown"]) w.addEventListener(art, (ev) => this._zeiger(ev));
+      w.addEventListener("pointerout", (ev) => { if (ev.pointerType === "mouse" && this._zEl && !this._zEl.contains(ev.relatedTarget)) this._zeigerWeg(); });
       w.addEventListener("toggle", (ev) => { const d = ev.target.dataset?.d; if (d) this._offen[ev.target.open ? "add" : "delete"](d); }, true);
     }
     setConfig(c) {
       const b = (c && c.bereich) || "jetzt";
       if (!BEREICHE.includes(b)) throw new Error("bereich: " + BEREICHE.join(", "));
-      this._c = { ...c, bereich: b }; this._vorher = null;
+      this._c = { ...c, bereich: b }; this._vorher = null; this._vd = null;
       if (this._h) this._zeichnen();
     }
     static getStubConfig() { return { bereich: "jetzt" }; }
@@ -542,10 +573,214 @@
         + "</div>";
     }
 
+    // ---------------------------------------------------------------- Verlauf (ab 3.9.0)
+    _diagramme() {
+      const l = this._c.diagramme;
+      return Array.isArray(l) && l.length ? l.filter((d) => d && d.entity) : [
+        { entity: P + "glukose", name: "Glukose", art: "glukose", stunden: 6 }, { entity: P + "glukose", name: "Glukose", art: "glukose", stunden: 24 },
+        { entity: P + "basalrate", name: "Basalrate", art: "stufen", farbe: "blau", icon: "mdi:chart-bell-curve-cumulative" }, { entity: P + "insulin_aktiv", name: "Insulin aktiv (DBLG1)", art: "stufen", punkte: true, farbe: "lila", icon: "mdi:needle" }];
+    }
+    async _verlaufLaden() {
+      const alt = this._vd;
+      if (this._vLaedt || (alt && Date.now() - alt.zeit < (alt.fehler ? 30e3 : 3e5))) return;
+      this._vLaedt = true;
+      const bis = Date.now(), reihen = {}, ids = {};
+      for (const d of this._diagramme()) ids[d.entity] = Math.max(ids[d.entity] || 0, Number(d.stunden) || 24);
+      let fehler = "";
+      try {
+        const st = Math.max(...Object.values(ids));
+        const r = await this._h.callWS({ type: "history/history_during_period", start_time: new Date(bis - st * STD).toISOString(), end_time: new Date(bis).toISOString(), entity_ids: Object.keys(ids), minimal_response: true, no_attributes: true, significant_changes_only: false });
+        for (const id of Object.keys(ids)) reihen[id] = (r[id] || []).map((x) => [(x.lc || x.lu) * 1000, da(x.s) ? Number(x.s) : null]);
+      } catch (err) { fehler = err?.message || "Verlauf nicht geladen"; }
+      this._vd = { zeit: bis, reihen: fehler && alt ? alt.reihen : reihen, fehler };
+      this._vLaedt = false;
+      if (this.isConnected !== false) this._zeichnen(true);
+    }
+    _verlauf() {
+      this._verlaufLaden();
+      this._punkte = [];
+      return `<div class="raster breit">${this._diagramme().map((d, i) => this._diagramm(d, i)).join("")}</div>`;
+    }
+    _diagramm(d, i) {
+      const s = this._s(d.entity), roh = this._v(d.entity), jetzt = Date.now(), std = Number(d.stunden) || 24, von = jetzt - std * STD, bz = d.art === "glukose", stufen = d.art === "stufen";
+      const u = d.einheit ?? s?.attributes?.unit_of_measurement ?? "", stellen = bz ? 0 : 2, wert = da(roh) ? Number(roh) : null;
+      const f = bz ? stufe(wert) : d.farbe || "blau", name = d.name || s?.attributes?.friendly_name || d.entity;
+      // Punkte im Zeitraum: der letzte davor gilt am linken Rand, der aktuelle Wert am rechten
+      const alle = this._vd?.reihen?.[d.entity] || [], p = [];
+      for (const [t, v] of alle) { if (t < von) p[0] = [von, v]; else p.push([t, v]); }
+      const geaendert = +new Date(s?.last_changed || 0);
+      if (wert !== null && alle.length && geaendert > (p.at(-1)?.[0] || 0) + 1000) p.push([Math.max(geaendert, von), wert]);
+      const werte = p.filter((x) => x[1] !== null), kopf = `<div class="n" data-e="${esc(d.entity)}" role="button" tabindex="0"><i>${icon(d.icon || (bz ? "mdi:water" : "mdi:chart-line"))}</i><span>${esc(name)}</span><small>letzte ${std} Std.</small>${icon("mdi:chevron-right")}</div>`;
+      if (!werte.length) return `<div class="k f-${f}">${kopf}<div class="dia"><span class="leer">${esc(!this._vd ? "Verlauf wird geladen …" : this._vd.fehler || "Keine Werte in diesem Zeitraum")}</span></div></div>`;
+      const min = Math.min(...werte.map((x) => x[1])), max = Math.max(...werte.map((x) => x[1]));
+      let unten = 0, oben, schritt;
+      if (bz) { unten = Math.min(40, Math.floor(min / 10) * 10); oben = Math.max(220, Math.ceil((max + 10) / 10) * 10); } else {
+        const ziel = (max || 1) * 1.08, e = 10 ** Math.floor(Math.log10(ziel / 4)); schritt = [1, 2, 2.5, 5, 10].map((x) => x * e).find((x) => ziel / x <= 5); oben = Math.ceil(ziel / schritt) * schritt;
+        if (min < 0) unten = Math.floor(min / schritt) * schritt;
+      }
+      const X = (t) => klemme(((t - von) / (jetzt - von)) * 100, 0, 100), Y = (v) => 100 - ((v - unten) / (oben - unten)) * 100, r = (n) => n.toFixed(2);
+      // Linie: Stufen halten den Wert; sonst verbinden – lange gleiche Werte (Home Assistant merkt sich nur Änderungen) erst halten
+      const teile = []; let teil = null, vor = null;
+      for (const [t, v] of p) {
+        if (v === null) { if (teil && vor) teil.push([t, vor[1]]); teil = null; vor = null; continue; }
+        if (!teil) teile.push((teil = []));
+        else if (stufen) teil.push([t, vor[1]]);
+        else if (t - vor[0] > 12 * 6e4) teil.push([t - 5 * 6e4, vor[1]]);
+        teil.push([t, v]); vor = [t, v];
+      }
+      if (teil && vor && wert !== null) teil.push([jetzt, vor[1]]);
+      const weg = (l) => l.map(([t, v], n) => `${n ? "L" : "M"}${r(X(t))} ${r(Y(v))}`).join(""), linie = teile.map(weg).join(""), boden = r(Y(Math.max(0, unten)));
+      const flaeche = teile.filter((l) => l.length > 1).map((l) => `${weg(l)}L${r(X(l.at(-1)[0]))} ${boden}L${r(X(l[0][0]))} ${boden}Z`).join("");
+      const g = `v${i}`, st = (v, c) => `<stop offset="${r(klemme(Y(v), 0, 100))}%" stop-color="var(--${c})"/>`;
+      const farben = bz ? `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${st(9999, "dunkel")}${st(250, "dunkel")}${st(250, "orange")}${st(180, "orange")}${st(180, "gruen")}${st(70, "gruen")}${st(70, "rot")}${st(-9999, "rot")}</linearGradient>` : "";
+      const ver = `<linearGradient id="${g}f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="var(--f)" stop-opacity=".5"/><stop offset="1" stop-color="var(--f)" stop-opacity=".07"/></linearGradient>`;
+      const marken = bz ? [70, 180, ...(oben > 265 ? [250] : []), ...(oben > 330 ? [Math.floor((oben - 20) / 50) * 50] : [])] : Array.from({ length: Math.round((oben - unten) / schritt) + 1 }, (_x, n) => unten + n * schritt);
+      const gitter = marken.map((m) => `<line class="${bz && m <= 180 ? "grenze" : "gitter"}" x1="0" x2="100" y1="${r(Y(m))}" y2="${r(Y(m))}"/>`).join("") + (bz ? `<line class="gitter" x1="0" x2="100" y1="100" y2="100"/>` : "");
+      const yText = marken.map((m) => `<span class="y${bz && m <= 180 ? " ziel" : ""}" style="top:${r(Y(m))}%">${zahl(m, 2)}</span>`).join("") + (bz ? `<span class="y" style="top:100%">${unten}</span>` : "");
+      const takt = std <= 8 ? 1 : std <= 14 ? 2 : std <= 30 ? 4 : 12; let xText = "", senk = "";
+      for (let t = Math.ceil(von / STD) * STD; t <= jetzt; t += STD) {
+        const h = Number(this._datum(t, { hour: "2-digit", hourCycle: "h23" }).replace(/\D/g, "")), x = X(t);
+        if (h % takt) continue;
+        senk += `<line class="gitter" x1="${r(x)}" x2="${r(x)}" y1="0" y2="100"/>`;
+        if (x > 3 && x < 97) xText += `<span class="x" style="left:${r(x)}%">${h === 0 ? this._tag(t) : `${h}:00`}</span>`;
+      }
+      const mitte = this._mittel(teile, stufen), imZiel = bz ? this._anteil(teile, (v) => v >= 70 && v <= 180) : null;
+      const chips = this._chips([["mdi:arrow-down", `tiefster ${zahl(min, stellen)}`], ["mdi:arrow-up", `höchster ${zahl(max, stellen)}`], !d.punkte && ["mdi:approximately-equal", `Ø ${zahl(mitte, bz ? 0 : 1)}`], bz && ["mdi:bullseye-arrow", `${zahl(imZiel)} % im Ziel`]]);
+      const punkte = d.punkte ? werte.filter((x) => x[0] > von).map(([t, v]) => `<em style="left:${r(X(t))}%;top:${r(Y(v))}%"></em>`).join("") : "";
+      this._punkte[i] = { von, jetzt, teile, stufen, u, stellen };
+      return `<div class="k vk f-${f}">${kopf}<div class="vw"><div class="w"><b>${zahl(wert, stellen)}</b> <small>${esc(u)}</small></div></div>${chips}
+        <div class="dia" data-dia="${i}" role="img" aria-label="${esc(`${name}, letzte ${std} Stunden: tiefster Wert ${zahl(min, stellen)}, höchster ${zahl(max, stellen)} ${u}`)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${farben}${ver}</defs>${bz ? `<rect x="0" width="100" y="${r(Y(180))}" height="${r(Y(70) - Y(180))}" fill="var(--gruen)" opacity=".1"/>` : ""}${senk}${gitter}<path d="${flaeche}" fill="url(#${bz ? g : `${g}f`})"${bz ? ' opacity=".2"' : ""}/><path class="linie" d="${linie}" stroke="${bz ? `url(#${g})` : "var(--f)"}"/></svg>${yText}${xText}${punkte}${wert !== null ? `<em class="jetzt" style="left:100%;top:${r(Y(wert))}%"></em>` : ""}</div></div>`;
+    }
+    // Zeitgewichtet über alle Abschnitte der Linie
+    _mittel(teile, stufen) { let s = 0, z = 0; for (const l of teile) for (let n = 1; n < l.length; n++) { const dt = l[n][0] - l[n - 1][0]; s += dt * (stufen ? l[n - 1][1] : (l[n][1] + l[n - 1][1]) / 2); z += dt; } return z ? s / z : teile[0]?.[0]?.[1]; }
+    _anteil(teile, ok) { let s = 0, z = 0; for (const l of teile) for (let n = 1; n < l.length; n++) { const dt = l[n][0] - l[n - 1][0]; if (ok((l[n][1] + l[n - 1][1]) / 2)) s += dt; z += dt; } return z ? (100 * s) / z : null; }
+    // Finger oder Maus über dem Diagramm: Uhrzeit und Wert an dieser Stelle
+    _zeiger(ev) {
+      const el = ev.target.closest?.("[data-dia]"), d = el && this._punkte?.[Number(el.dataset.dia)];
+      if (this._zEl && this._zEl !== el) this._zeigerWeg();
+      if (!d) return;
+      if (d.saeulen) return this._wahl(ev, el, d);
+      const k = el.getBoundingClientRect(), a = klemme((ev.clientX - k.left) / k.width, 0, 1), t = d.von + a * (d.jetzt - d.von);
+      const l = d.teile.find((x) => x[0][0] <= t && x.at(-1)[0] >= t);
+      let v = null;
+      if (l) { const n = Math.max(1, l.findIndex((x) => x[0] >= t)), [p, q] = [l[n - 1], l[n] || l[n - 1]]; v = d.stufen || q[0] === p[0] ? p[1] : p[1] + ((q[1] - p[1]) * (t - p[0])) / (q[0] - p[0]); }
+      this._zMaus = ev.pointerType === "mouse";
+      let z = el.querySelector(".zeiger"), b = el.querySelector(".blase");
+      if (!z) { z = document.createElement("div"); z.className = "zeiger"; b = document.createElement("span"); b.className = "blase"; el.append(z, b); }
+      z.style.left = `${a * 100}%`; b.style.left = `${a * 100}%`; b.style.transform = `translate(${a < 0.2 ? 0 : a > 0.8 ? -100 : -50}%,-100%)`;
+      b.textContent = `${this._uhrzeit(t)} Uhr · ${v === null ? "kein Wert" : `${zahl(v, d.stellen)} ${d.u}`}`;
+      this._zEl = el;
+    }
+    _zeigerWeg() { this._zEl?.querySelectorAll(".zeiger,.blase,.wahl").forEach((x) => x.remove()); this._zEl = null; }
+
+    // Säule oder Punkt unter Finger bzw. Maus: Datum und alle Werte
+    _wahl(ev, el, d) {
+      const k = el.getBoundingClientRect(), n = d.saeulen.length, i = klemme(Math.floor(((ev.clientX - k.left) / k.width) * n), 0, n - 1), mitte = ((i + 0.5) / n) * 100;
+      this._zMaus = ev.pointerType === "mouse"; this._zEl = el;
+      let w = el.querySelector(".wahl"), b = el.querySelector(".blase");
+      if (!w) { w = document.createElement("div"); w.className = "wahl"; b = document.createElement("span"); b.className = "blase viel"; el.prepend(w); el.append(b); }
+      w.style.left = `${(i / n) * 100}%`; w.style.width = `${100 / n}%`;
+      b.style.left = `${mitte}%`; b.style.transform = `translate(${mitte < 25 ? 0 : mitte > 75 ? -100 : -50}%,-100%)`; b.textContent = d.saeulen[i];
+    }
+
+    // ---------------------------------------------------------------- Langzeitverlauf aus der Langzeitstatistik (ab 3.9.0)
+    async _langLaden() {
+      const alt = this._ld;
+      if (this._lLaedt || (alt && Date.now() - alt.zeit < (alt.fehler ? 30e3 : 18e5))) return;
+      this._lLaedt = true;
+      const namen = ["zeit_unter_54", "zeit_54_69", "zeit_im_ziel", "zeit_181_250", "zeit_ueber_250", "glukose_mittel", "glukose_cv", "loop_anteil", "sensornutzung", "basal", "bolus", "kh", "extra_kh", "hypo_alarme", "hyper_alarme", "geraete_alarme"];
+      let tage = alt?.tage || {}, fehler = "";
+      try {
+        const a = await this._h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Date.now() - 125 * TAGMS).toISOString(), statistic_ids: namen.map((n) => `yourloops:${n}`), period: "day", types: ["mean"] });
+        const neu = {}, f = new Intl.DateTimeFormat("sv-SE", { timeZone: this._h.config?.time_zone, year: "numeric", month: "2-digit", day: "2-digit" });
+        for (const n of namen) for (const x of a[`yourloops:${n}`] || []) if (da(x.mean)) (neu[f.format(new Date(x.start))] ||= {})[n] = Number(x.mean);
+        tage = neu;
+      } catch (err) { fehler = err?.message || "Langzeitstatistik nicht geladen"; }
+      this._ld = { zeit: Date.now(), tage, fehler }; this._lLaedt = false;
+      this._zeichnen(true);
+    }
+    _langzeit() {
+      this._langLaden(); this._punkte = [];
+      const heute = new Intl.DateTimeFormat("sv-SE", { timeZone: this._h.config?.time_zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()), T = this._ld?.tage || {};
+      // Kalendertage in UTC rechnen, damit die Zeitumstellung nichts verschiebt
+      const plus = (t, n) => new Date(Date.parse(`${t}T00:00:00Z`) + n * TAGMS).toISOString().slice(0, 10), wt = (t) => (new Date(`${t}T00:00:00Z`).getUTCDay() + 6) % 7;
+      const kurz = (t) => `${Number(t.slice(8))}.${Number(t.slice(5, 7))}.`, gestern = plus(heute, -1), montag = plus(gestern, -wt(gestern));
+      const wochen = [], tage = [];
+      for (let i = 16; i >= 0; i--) {
+        const ab = plus(montag, -7 * i), l = Array.from({ length: 7 }, (_x, n) => plus(ab, n)).filter((t) => t < heute && T[t] && da(T[t].zeit_im_ziel)).map((t) => T[t]);
+        // Zuckerwerte nach Sensornutzung gewichtet: ein halber Tag zählt halb
+        const m = (n, gew) => { const x = l.filter((d) => da(d[n])), g = x.reduce((s, d) => s + (gew ? d.sensornutzung ?? 100 : 1), 0); return g ? x.reduce((s, d) => s + d[n] * (gew ? d.sensornutzung ?? 100 : 1), 0) / g : null; };
+        wochen.push({ t: ab, n: l.length, name: `Woche ${kurz(ab)}–${kurz(plus(ab, 6))}${l.length && l.length < 7 ? ` (${l.length} ${l.length === 1 ? "Tag" : "Tage"})` : ""}`, m });
+      }
+      while (wochen.length > 1 && !wochen[0].n) wochen.shift();
+      for (let i = 30; i >= 1; i--) { const t = plus(heute, -i), d = T[t] || {}; tage.push({ t, n: 7, name: `${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][wt(t)]} ${kurz(t)}`, m: (n) => d[n] ?? null }); }
+      const xw = (x, i) => (i && x[i].t.slice(5, 7) !== x[i - 1].t.slice(5, 7) ? new Intl.DateTimeFormat("de-DE", { month: "short", timeZone: "UTC" }).format(new Date(`${plus(x[i].t, 0)}T00:00:00Z`)) : ""), xt = (x, i) => (wt(x[i].t) === 0 ? kurz(x[i].t) : "");
+      const W = { x: wochen, xl: xw, r: "pro Woche" }, D = { x: tage, xl: xt, r: "pro Tag · 30 Tage" };
+      const o = [
+        { ...W, k: "doppelt", e: "zeit_im_ziel_14_tage", i: "mdi:bullseye-arrow", f: "gruen", n: "Zeit in Bereichen", u: "%", oben: 100, gew: 1, wert: "zeit_im_ziel", zusatz: "im Ziel", hoch: "beste Woche", s: [["b1", "unter 54", "zeit_unter_54"], ["b2", "54–69", "zeit_54_69"], ["b3", "im Ziel", "zeit_im_ziel"], ["b4", "181–250", "zeit_181_250"], ["b5", "über 250", "zeit_ueber_250"]] },
+        { ...W, e: "glukose_mittel_14_tage", i: "mdi:chart-bell-curve", f: "blau", n: "Ø Glukose", u: "mg/dL", gew: 1, linie: 1, spanne: 20, wert: "glukose_mittel", s: [["i1", "Ø Glukose", "glukose_mittel"]] },
+        { ...W, e: "glukose_cv_14_tage", i: "mdi:sine-wave", f: "lila", n: "Schwankung (CV)", u: "%", st: 1, linie: 1, spanne: 5, ziel: 36, wert: "glukose_cv", s: [["i2", "Schwankung", "glukose_cv"]] },
+        { ...W, e: "loop_anteil_14_tage", i: "mdi:sync-circle", f: "gruen", n: "Loop und Sensor", u: "%", st: 1, linie: 1, spanne: 10, deckel: 100, wert: "loop_anteil", zusatz: "Loop-Anteil", s: [["g1", "Loop-Anteil", "loop_anteil"], ["i1", "Sensornutzung", "sensornutzung"]] },
+        { ...D, e: "insulin_pro_tag_14_tage", i: "mdi:needle", f: "lila", n: "Insulin", u: "IE", s: [["i1", "Basal", "basal"], ["i2", "Bolus", "bolus"]] },
+        { ...D, e: "kh_pro_tag_14_tage", i: "mdi:silverware-fork-knife", f: "tuerkis", n: "Kohlenhydrate", u: "g", s: [["t1", "Mahlzeiten", "kh"], ["r2", "Extra-KH", "extra_kh"]] },
+        { ...D, e: "alarme_pro_tag_14_tage", i: "mdi:bell-outline", f: "orange", n: "Alarme", u: "", st: 1, s: [["r1", "niedrig", "hypo_alarme"], ["r2", "hoch", "hyper_alarme"], ["r3", "Gerät", "geraete_alarme"]] },
+      ];
+      return `<div class="lang">${o.map((x, i) => this._langKachel(x, i)).join("")}</div>`;
+    }
+    _langKachel(o, nr) {
+      const st = o.st || 0, x = o.x, u = o.u ? ` ${o.u}` : "", werte = x.map((z) => o.s.map((s) => z.m(s[2], o.gew)));
+      const summe = werte.map((w) => (w.some((v) => v !== null) ? w.reduce((a, v) => a + (v || 0), 0) : null)), haupt = o.wert ? x.map((z) => z.m(o.wert, o.gew)) : summe;
+      const kopf = `<div class="n" data-e="${P + o.e}" role="button" tabindex="0"><i>${icon(o.i)}</i><span>${esc(o.n)}</span><small>${esc(o.r)}</small>${icon("mdi:chevron-right")}</div>`, da2 = haupt.map((v, i) => [v, i]).filter((v) => v[0] !== null);
+      if (!da2.length) return `<div class="k vk f-${o.f} ${o.k || ""}">${kopf}<div class="dia"><span class="leer">${esc(!this._ld ? "Verlauf wird geladen …" : this._ld.fehler || "Noch keine Werte")}</span></div></div>`;
+      const woche = o.r === "pro Woche", [lw, li] = da2.at(-1), gut = da2.filter((v) => x[v[1]].n >= 5), basis = gut.length ? gut : da2, schnitt = basis.reduce((a, v) => a + v[0], 0) / basis.length;
+      const hoch = basis.reduce((a, v) => (v[0] > a[0] ? v : a)), tief = basis.reduce((a, v) => (v[0] < a[0] ? v : a)), wann = (v) => (woche ? `${o.hoch ? "" : "Woche "}ab ${x[v[1]].name.slice(6).split("–")[0]}` : x[v[1]].name);
+      const gross = woche ? lw : schnitt, zus = woche ? `${o.zusatz ? `${o.zusatz} · ` : ""}${x[li].name}` : "Ø pro Tag";
+      const chips = this._chips(woche ? [["mdi:approximately-equal", `Ø ${zahl(schnitt, st)}${u}`], !o.hoch && ["mdi:arrow-down", `${zahl(tief[0], st)} · ${wann(tief)}`], ["mdi:arrow-up", `${o.hoch ? `${o.hoch} ` : ""}${zahl(hoch[0], st)} · ${wann(hoch)}`]] : [["mdi:calendar-today", `${li === x.length - 1 ? "gestern" : x[li].name} ${zahl(lw, st)}`], ["mdi:arrow-up", `höchster ${zahl(hoch[0], st)} am ${wann(hoch)}`]]);
+      // Achse
+      const alle = o.linie ? werte.flat().filter((v) => v !== null) : summe.filter((v) => v !== null), max = Math.max(...alle, o.ziel || 0), min = Math.min(...alle, o.ziel ?? Infinity);
+      let unten = 0, oben = o.oben, schritt = o.oben ? 25 : o.spanne;
+      if (!oben) {
+        if (o.linie) { while ((max - min) / schritt > 5) schritt *= 2; unten = Math.max(0, Math.floor((min - schritt * 0.15) / schritt) * schritt); oben = Math.min(o.deckel || Infinity, Math.ceil((max + schritt * 0.15) / schritt) * schritt); } else {
+          const ziel = (max || 1) * 1.04, e = 10 ** Math.floor(Math.log10(ziel / 4)); schritt = [1, 2, 2.5, 5, 10].map((m) => m * e).find((m) => ziel / m <= 5); if (!o.u) schritt = Math.max(1, Math.round(schritt)); oben = Math.ceil(ziel / schritt) * schritt;
+        }
+      }
+      const n = x.length, X = (i) => (((i + 0.5) / n) * 100).toFixed(2), Y = (v) => (100 - ((v - unten) / (oben - unten)) * 100).toFixed(2), marken = [];
+      for (let v = unten; v <= oben + 1e-9; v += schritt) marken.push(v);
+      const linien = marken.map((v) => `<line class="gitter" x1="0" x2="100" y1="${Y(v)}" y2="${Y(v)}"/>`).join("") + (o.ziel ? `<line class="grenze" x1="0" x2="100" y1="${Y(o.ziel)}" y2="${Y(o.ziel)}"/>` : "");
+      const FARBE = { i1: "blau", i2: "lila", g1: "gruen" };
+      let svg = "", drauf = "";
+      if (o.linie) o.s.forEach((s, j) => {
+        let weg = "", vor = false; const pkt = [];
+        werte.forEach((w, i) => { if (w[j] === null) { vor = false; return; } weg += `${vor ? "L" : "M"}${X(i)} ${Y(w[j])}`; vor = true; pkt.push(i); });
+        if (o.s.length === 1 && pkt.length > 1) svg += `<defs><linearGradient id="l${nr}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="var(--f)" stop-opacity=".45"/><stop offset="1" stop-color="var(--f)" stop-opacity=".05"/></linearGradient></defs><path d="${weg.replace(/(?!^)M/g, "L")}L${X(pkt.at(-1))} 100L${X(pkt[0])} 100Z" fill="url(#l${nr})"/>`;
+        svg += `<path class="linie" d="${weg}" stroke="var(--${FARBE[s[0]]})"/>`;
+        drauf += pkt.map((i) => `<em class="p${x[i].n < 5 ? " blass" : ""}" style="--p:var(--${FARBE[s[0]]});left:${X(i)}%;top:${Y(werte[i][j])}%"></em>`).join("");
+      }); else drauf = werte.map((w, i) => (summe[i] ? `<div class="sl${x[i].n < 5 ? " blass" : ""}" style="left:${((i + 0.14) / n * 100).toFixed(2)}%;width:${(72 / n).toFixed(2)}%;height:${klemme((summe[i] / oben) * 100, 0, 100).toFixed(2)}%">${w.map((v, j) => (v > 0 ? `<i class="${o.s[j][0]}" style="flex:${v} 1 0"></i>` : "")).join("")}</div>` : "")).join("");
+      const xText = x.map((_z, i) => { const t = o.xl(x, i); return t ? `<span class="x" style="left:${X(i)}%">${esc(t)}</span>` : ""; }).join("");
+      this._punkte[nr] = { saeulen: x.map((z, i) => [z.name, ...(summe[i] === null ? ["keine Werte"] : o.s.map((s, j) => `${s[1]}: ${zahl(werte[i][j], 1)}${u}`).reverse()), ...(!woche && summe[i] !== null ? [`zusammen: ${zahl(summe[i], 1)}${u}`] : [])].join("\n")) };
+      return `<div class="k vk f-${o.f} ${o.k || ""}">${kopf}<div class="vw"><div class="w"><b>${zahl(gross, woche ? st : st || 0)}</b> <small>${esc(o.u)}</small></div><span class="z">${esc(zus)}</span></div>${chips}
+        <div class="dia" data-dia="${nr}" role="img" aria-label="${esc(`${o.n} ${o.r}, Durchschnitt ${zahl(schnitt, st)}${u}`)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linien}${svg}</svg>${marken.map((v) => `<span class="y" style="top:${Y(v)}%">${zahl(v, 2)}</span>`).join("")}${drauf}${xText}</div>${o.s.length > 1 ? `<div class="leg">${o.s.map((s) => `<span><i class="${s[0]}"></i>${esc(s[1])}</span>`).join("")}</div>` : ""}</div>`;
+    }
+
     // ---------------------------------------------------------------- Statistik
+    // Zeit in Bereichen: heute, die letzten Tage, Monate und 3-Monats-Abschnitte (Attribut zeitraeume, ab 3.9.0)
+    _zeitraeume() {
+      const v14 = P + "zeit_im_ziel_14_tage", mehr = Object.fromEntries((this._a(v14, "zeitraeume") || []).map((x) => [x.key, x]));
+      const teile = (x) => [["b1", "unter 54", x.sehr_niedrig || 0], ["b2", "54–69", x.niedrig || 0], ["b3", "im Ziel", x.ziel || 0], ["b4", "181–250", x.hoch || 0], ["b5", "über 250", x.sehr_hoch || 0]];
+      const tag = (t) => String(t || "").split("-").reverse().slice(0, 2).join(".") + ".";
+      const zeile = (n, klein, wert, t, knapp) => `<div class="zeile zr"><span>${esc(n)}${klein ? `<small${knapp ? ' class="knapp"' : ""}>${esc(klein)}</small>` : ""}</span>${da(wert) ? this._stapel(t) : `<span class="z">Noch keine vollständigen Tage</span>`}<b style="color:var(--${!da(wert) ? "t2" : Number(wert) > 70 ? "gruen" : "orange"})">${zahl(wert)}${da(wert) ? " %" : ""}</b></div>`;
+      const fest = (s, n) => { const e = `${P}zeit_im_ziel_${s}`; return zeile(n, s === "heute" ? "bisher" : "", this._v(e), this._bereiche(e)); };
+      const extra = (key, n) => {
+        const x = mehr[key]; if (!x) return "";
+        const knapp = x.tage > 0 && x.tage < x.tage_soll * 0.9, spanne = !x.bis ? "" : x.von === x.bis ? tag(x.von) : `${tag(x.von)}–${tag(x.bis)}`;
+        return zeile(n, knapp ? `${spanne} · nur ${x.tage} von ${x.tage_soll} Tagen` : spanne, x.ziel, teile(x), knapp);
+      };
+      return `<div class="k"><h3>${icon("mdi:bullseye-arrow")}Zeit in Bereichen</h3>${fest("heute", "heute")}${extra("gestern", "gestern")}${extra("vorgestern", "vorgestern")}<hr>${fest("7_tage", "7 Tage")}${fest("14_tage", "14 Tage")}${mehr.dieser_monat ? "<hr>" : ""}${extra("dieser_monat", "dieser Monat")}${extra("letzter_monat", "letzter Monat")}${extra("letzte_3_monate", "letzte 3 Monate")}${extra("vorletzte_3_monate", "vorletzte 3 Monate")}
+        ${this._legende(this._bereiche(v14), "%")}<div class="klein" style="margin-top:4px">Zahlen in der Legende: 14 Tage. Rechts: Zeit im Zielbereich.</div></div>`;
+    }
     _statistik() {
       const Z = [["heute", "heute"], ["7_tage", "7 Tage"], ["14_tage", "14 Tage"]];
-      const tir = `<div class="k"><h3>${icon("mdi:bullseye-arrow")}Zeit in Bereichen</h3>${Z.map(([s, n]) => { const e = `${P}zeit_im_ziel_${s}`; return `<div class="zeile"><span>${n}</span>${da(this._v(e)) ? this._stapel(this._bereiche(e)) : "<span></span>"}<b style="color:var(--${Number(this._v(e)) > 70 ? "gruen" : "orange"})">${zahl(this._v(e))} %</b></div>`; }).join("")}${this._legende(this._bereiche(P + "zeit_im_ziel_14_tage"), "%")}<div class="klein" style="margin-top:4px">Zahlen in der Legende: 14 Tage. Rechts: Zeit im Zielbereich.</div></div>`;
+      const tir = this._zeitraeume();
       const k = (i, f, n, ids, st, u, ziel) => {
         const werte = Z.map(([s, name], j) => [name, ids[j] ? this._v(P + ids[j]) : null, ids[j]]), v = werte[2][1];
         const urteil = ziel && da(v) ? `<div class="urteil ${ziel[0](Number(v)) ? "ja" : "nein"}">${icon(ziel[0](Number(v)) ? "mdi:check-circle" : "mdi:alert-circle-outline")}${esc(ziel[1])}</div>` : "";
@@ -668,6 +903,7 @@
     _zeichnen(sofort) {
       if (!this._c || !this._h) return;
       if (!sofort && this._vorher && [...this._vorher].every(([id, s]) => this._h.states[id] === s)) return;
+      if (!sofort && this._zMaus && this._zEl) return; // solange jemand am Diagramm abliest
       const auswahl = this.shadowRoot.getSelection?.();
       if (!sofort && auswahl && String(auswahl).length) return; // Markiertes nicht wegzeichnen – kommt mit dem nächsten Wert
       this._gelesen = new Map();

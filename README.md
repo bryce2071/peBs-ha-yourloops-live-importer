@@ -52,6 +52,9 @@ to Nightscout. For display and analysis only – not a medical device. German us
   Ereignisse), `heute`, `statistik` (heute/7/14 Tage) oder `technik` (Laufzeiten, Modi, Mahlzeitgrößen,
   Sicherheitsbasal, Änderungen) oder `loopalarm` (Alarm „Loop unterbrochen“ einstellen). Antippen öffnet den Verlauf; `hilfe: false` blendet die Erklärung aus. Optional zeigen
   `nightscout_iob` und `nightscout_cob` (Sensor-IDs) bei `jetzt` unter „Insulin aktiv“ die Werte aus Nightscout.
+  `bereich: verlauf` (ab 3.9.0) zeigt Verläufe als Kacheln: Blutzucker in den Farben der Bereiche, Basalrate, aktives Insulin.
+  `bereich: langzeit` (ab 3.9.0) zeigt den Langzeitverlauf aus der Langzeitstatistik je Woche und je Tag.
+  Mit `diagramme` (Liste aus `entity`, `name`, `stunden`, `art` glukose | stufen | linie, `farbe`, `icon`, `punkte`) eigene Sensoren.
 - **Loop-Alarm** (seit 3.8): Nachricht aufs Handy, wenn der Loop unterbrochen ist – mit einstellbarer Wartezeit, Wiederholung
   und lauter Stufe, laufender Uhr und Knöpfen für Ruhe und spätere Erinnerung. Eigene Android-Kanäle „Loop unterbrochen“ und
   „Loop unterbrochen – Alarm“, damit sich je Stufe ein eigener Ton wählen lässt. Einstellen in der Karte (`bereich: loopalarm`)

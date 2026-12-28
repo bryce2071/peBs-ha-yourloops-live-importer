@@ -14,7 +14,8 @@ def kern(aktion: str, a: dict) -> dict:  # noqa: C901, PLR0915
     aktion "verarbeiten":    neue Daten in den Speicher (50 h) mischen → Sensorwerte, Nightscout-Behandlungen.
     aktion "tage_plan":      welche Kalendertage (Tageswerte) fehlen oder sind noch nicht endgültig → Abrufblöcke.
     aktion "tage_berechnen": Tageswerte (Glukose, Insulin, KH, Loop, Alarme) aus einem Abrufblock.
-    aktion "zeitraeume":     Statistik der letzten 7 und 14 vollständigen Tage.
+    aktion "zeitraeume":     Statistik der letzten 7 und 14 vollständigen Tage, dazu weitere Zeiträume (Liste
+                             ``zeitraeume`` an „Zeit im Zielbereich 14 Tage“).
     aktion "lz_zeilen":      Tageswerte → Zeilen für die Langzeitstatistik (nur neue oder geänderte Tage).
     aktion "zeitwerte":      zeitabhängige Werte (Modi, Aufwärmen, Sport, Sicherheitsbasal jetzt).
     aktion "info":           Einstellungen, Geräte und Profil → Sensorwerte und Discovery-Liste der Parameter.
@@ -1019,7 +1020,32 @@ def kern(aktion: str, a: dict) -> dict:  # noqa: C901, PLR0915
             aggs = [tage[x] for x in liste if x in tage]
             text = (heute - datetime.timedelta(days=n)).strftime("%d.%m.") + "–" + (heute - TAG).strftime("%d.%m.%Y")
             w.update(stat_werte(p, aggs, text, n))
+        w["zeit_im_ziel_14_tage"]["zeitraeume"] = weitere_zeitraeume(tage, heute)
         return w
+
+    def _monate_vor(d, n):
+        """Derselbe Tag n Monate früher; gibt es ihn dort nicht, der letzte des Monats."""
+        j, m = divmod(d.year * 12 + d.month - 1 - n, 12)
+        letzter = (datetime.date(j + (m == 11), (m + 1) % 12 + 1, 1) - TAG).day
+        return datetime.date(j, m + 1, min(d.day, letzter))
+
+    def weitere_zeitraeume(tage, heute):
+        """Gestern, vorgestern, Monate und 3-Monats-Abschnitte – nur vollständige Tage, Ende jeweils ausschließlich."""
+        monat = heute.replace(day=1)
+        drei, sechs = _monate_vor(heute, 3), _monate_vor(heute, 6)
+        aus = []
+        for key, von, bis in (("gestern", heute - TAG, heute), ("vorgestern", heute - 2 * TAG, heute - TAG),
+                              ("dieser_monat", monat, heute), ("letzter_monat", _monate_vor(monat, 1), monat),
+                              ("letzte_3_monate", drei, heute), ("vorletzte_3_monate", sechs, drei)):
+            soll = (bis - von).days
+            aggs = [tage.get((von + datetime.timedelta(days=i)).isoformat()) for i in range(soll)]
+            aggs = [x for x in aggs if x and x.get("n")]
+            k = kennzahlen(aggs)
+            aus.append({"key": key, "von": von.isoformat(), "bis": (bis - TAG).isoformat() if soll else None,
+                        "tage": len(aggs), "tage_soll": soll, "sehr_niedrig": k.get("zeit_unter_54"),
+                        "niedrig": k.get("zeit_54_69"), "ziel": k.get("zeit_im_ziel"), "hoch": k.get("zeit_181_250"),
+                        "sehr_hoch": k.get("zeit_ueber_250")})
+        return aus
 
     def lz_zeilen():
         tz = ZoneInfo(a["zone"])

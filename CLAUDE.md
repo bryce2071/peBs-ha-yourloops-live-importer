@@ -39,6 +39,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
 | Karten ausliefern | `karte.py` | `async_registrieren` |
 | Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_aufbereiten`, `_wechsel`, `_kennzahlen`, `_diagramme`, `_alter`, `_raster`, `_tabelle` |
+| Karte Daten: Verläufe | `www/daten-karte.js` | `_verlauf`, `_verlaufLaden`, `_diagramm`, `_zeiger` |
 | Karte Daten: Kopf mit Aktualisieren-Knopf, Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_kopf`, `_abrufen`, `PebsAktualisieren` (gemeinsamer Baustein aller peBs-Karten, unverändert lassen), `_jetzt`, `_heute`, `_statistik`, `_technik` |
 
 Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz bei der Anmeldung darf nicht umgangen werden.
@@ -130,6 +131,14 @@ Tests: `python -m pytest -q tests`.
   `--s3` Gerät grün), in „Daten“ Rot unter 70, Grün im Ziel, Orange darüber.
 - „Diabetes-Daten“ besteht aus mehreren Karten `custom:pebs-yourloops-daten-karte` mit je einem `bereich` im Dashboard
   `dashboard-diabetes-live`, Ansicht `diabetes`; Diagramme und Eingaben daneben sind normale Home-Assistant-Karten.
+- **Zeit in Bereichen, weitere Zeiträume (seit 3.9.0, Wunsch vom 28.12.2026):** gestern, vorgestern, dieser/letzter Monat, letzte und
+  vorletzte 3 Monate aus `logik.weitere_zeitraeume` (Attribut `zeitraeume` an „Zeit im Zielbereich 14 Tage“), Karte `_zeitraeume`.
+- **Langzeitverlauf (seit 3.9.0, Wunsch vom 28.12.2026):** `bereich: langzeit` ersetzt die Statistik-Graph-Karten; `_langLaden` holt Tageswerte
+  `yourloops:*`, `_langzeit` fasst Wochen zusammen (Zuckerwerte nach Sensornutzung gewichtet), `_langKachel` zeichnet, `_wahl` liest ab.
+- **Verläufe (seit 3.9.0, Wunsch vom 28.12.2026: Diagramme im Stil der Kacheln darüber):** `bereich: verlauf` mit `diagramme`,
+  ersetzt die History-Graph-Karten im Tab. `_verlaufLaden` (Verlauf aus dem Recorder, alle 5 Minuten), `_diagramm`, `_zeiger`
+  (Ablesen mit Finger oder Maus). Der Recorder liefert nur Änderungen – gleiche Werte sind keine Lücke; Lücke nur bei
+  „nicht verfügbar“. „Insulin aktiv“ gilt nur zum Bolus (`punkte: true`). Entitäten der Installation nur in der Kartenkonfiguration.
 
 ## Versionsnummern und Releases
 
