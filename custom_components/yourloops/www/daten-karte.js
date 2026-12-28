@@ -1,6 +1,6 @@
 /* peBs YourLoops Daten – aktuelle Werte, heute, Statistik und Technik als Bilder, Balken und Kacheln
  * type: custom:pebs-yourloops-daten-karte
- * bereich: jetzt        # kopf | jetzt | heute | verlauf | statistik | langzeit | technik | loopalarm
+ * bereich: jetzt        # kopf | jetzt | heute | verlauf | statistik | langzeit | technik | einstellungen | loopalarm
  * diagramme:            # nur bei „verlauf“ – je Eintrag eine Kachel mit Verlauf (ohne Angabe: Glukose, Basalrate, Insulin aktiv)
  *   - entity: sensor.…  # name, stunden (Standard 24), art: glukose | stufen | linie, farbe: blau | lila | tuerkis …, icon
  * nightscout_iob: sensor.…  # optional, bei „jetzt“: Insulin aktiv laut Nightscout (Chip unter „Insulin aktiv“)
@@ -10,7 +10,7 @@
   const TAG = "pebs-yourloops-daten-karte";
   if (customElements.get(TAG)) return;
   const P = "sensor.yourloops_", B = "binary_sensor.yourloops_", STD = 3600e3, TAGMS = 24 * STD;
-  const BEREICHE = ["kopf", "jetzt", "heute", "verlauf", "statistik", "langzeit", "technik", "loopalarm"];
+  const BEREICHE = ["kopf", "jetzt", "heute", "verlauf", "statistik", "langzeit", "technik", "einstellungen", "loopalarm"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const da = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const zahl = (v, n = 0) => (da(v) ? Number(v).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: n }) : "–");
@@ -41,6 +41,10 @@
     technik: ["Die Balken zeigen, wie viel der Laufzeit schon vorbei ist: beim Sensor bis zum Ablauf, beim Reservoir bis zur Prognose, wann es leer ist.",
       "Der Verlauf der Sicherheitsbasalrate kommt aus den Einstellungen des DBLG1; der farbige Balken ist die aktuelle Stunde."],
   };
+  HILFE.einstellungen = ["<b>Neu in 3.10 – Reservoir, Therapie-Einstellungen und Geräte als Kacheln.</b> Antippen einer Kachel öffnet den Verlauf des Werts.",
+    "<b>Pumpe zeigt gerade:</b> Den Füllstand von der Pumpe ablesen, eintragen und „Speichern“ antippen. Ab da rechnet die Schätzung mit diesem Wert weiter. <b>Füllmenge beim Wechsel</b> ist die Menge, mit der das laufende Reservoir gefüllt wurde; sie gilt auch für die nächsten Reservoirs. Beides ändert nur die Schätzung hier, nichts an der Pumpe. Das ✕ leert das Feld; bleibt es leer, steht danach wieder der bisherige Wert dort.",
+    "<b>Abgegeben seit dem Wechsel:</b> Basal, Bolus und das Insulin zum Befüllen von Schlauch und Katheter.",
+    "<b>Therapie-Einstellungen</b> kommen aus dem DBLG1 und lassen sich nur dort ändern. Bei der Aggressivität ist der Strich in der Mitte 100 %. „vorher“ zeigt den letzten anderen Wert und wann er geändert wurde."];
   HILFE.loopalarm = ["<b>Neu in 3.8 – Loop-Alarm:</b> Läuft der Loop nicht mehr, kommt nach der eingestellten Zeit eine Nachricht aufs Handy. Darin läuft eine Uhr mit, wie lange er schon steht.",
     "<b>Stufen:</b> erste Nachricht, dann Wiederholungen, ab der gewählten Wiederholung laut. Schluss ist, wenn der Loop wieder läuft, du „Weiß ich – Ruhe“ antippst oder die Höchstdauer um ist. Ruhe gilt nur für diese eine Unterbrechung.",
     "<b>Laute Stufe:</b> „Eigener Ton“ nimmt den Ton des Kanals „Loop unterbrochen – Alarm“. „Ansage“ spricht zusätzlich in Wecker-Lautstärke. „Wecker“ nutzt den Alarm-Kanal der Home-Assistant-App, denselben wie bei den Medikamenten.",
@@ -123,6 +127,17 @@
   details>summary{cursor:pointer;color:var(--primary-color);display:flex;align-items:center;gap:7px;list-style:none;min-height:32px;font-size:13px;--mdc-icon-size:18px}details>summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid var(--primary-color);border-radius:6px}
   .hilfe{border:1px dashed var(--rand);border-radius:12px;padding:2px 12px}.hilfe ul{margin:2px 0 10px;padding-left:18px;font-size:13px;line-height:1.5}.hilfe li{margin-bottom:5px}
   .klein{font-size:12px;color:var(--t2)}
+  /* Einstellungen */
+  .gruppe{display:grid;gap:12px}.gruppe>h3{margin:8px 4px 0;font-size:18px;--mdc-icon-size:24px}.gruppe .breit{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .mitte{position:relative}.mitte::after{content:"";position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--primary-text-color);opacity:.6}
+  .grenzen{position:relative;height:14px;border-radius:7px;margin:34px 0 5px;background:linear-gradient(90deg,var(--rot) 0 var(--u),var(--gruen) var(--u) var(--o),var(--orange) var(--o))}
+  .grenzen b{position:absolute;bottom:100%;transform:translateX(-50%);padding-bottom:4px;font-size:13px;color:var(--gruen);white-space:nowrap}.grenzen i{position:absolute;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--fl);border:5px solid var(--gruen);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  @container (min-width:601px){.gruppe .jetztk{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}}
+  .drei b.gu{color:var(--rot)}.drei b.gz{color:var(--gruen)}.drei b.go{color:var(--orange)}
+  .ein{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 0;font-size:14px}.ein+.ein{border-top:1px solid var(--rand)}.ein>.n{flex:1 1 170px}.ein .n small{display:block;margin:0;text-align:left}
+  .eing{display:inline-flex;align-items:center;gap:8px}.eing label{position:relative;display:inline-flex;align-items:center;height:44px;border:1.5px solid color-mix(in srgb,var(--f) 55%,var(--rand));border-radius:11px;background:color-mix(in srgb,var(--f) 8%,transparent);padding-right:10px;color:var(--t2)}.eing label:focus-within{outline:2px solid var(--f);outline-offset:1px}
+  .eing input{width:62px;border:0;outline:0;background:transparent;color:var(--primary-text-color);font:inherit;font-size:18px;font-weight:600;text-align:right;padding:6px}.eing .weg{border:0;background:none;color:var(--t2);font:inherit;font-size:16px;width:34px;height:42px;padding:0;cursor:pointer}.eing .kn{min-height:44px}
+  .ein .sp{flex-basis:100%}.kurz .w{font-size:20px;line-height:28px;overflow-wrap:anywhere}
   /* Loop-Alarm */
   .lakopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lakopf h3{margin:0;flex:1 1 150px}.lakopf .sp{order:3;flex-basis:100%}.lafest{position:sticky;bottom:10px;z-index:2;display:flex;justify-content:center;height:0;overflow:visible;pointer-events:none}.lafest .sp{align-self:flex-end;white-space:nowrap;padding:7px 14px;border-radius:99px;background:var(--fl);border:1px solid var(--rand);box-shadow:0 2px 10px rgba(0,0,0,.35)}
   .schalter{position:relative;flex:none;width:52px;height:30px;border:0;border-radius:15px;background:var(--grau);cursor:pointer;padding:0}.schalter::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.schalter[aria-checked=true]{background:var(--gruen)}.schalter[aria-checked=true]::after{transform:translateX(22px)}
@@ -427,11 +442,15 @@
     spaeter_min: ["Knopf „Später erinnern“", "Pause nach dem Antippen", 5, 10, 120, dauerText],
   };
 
+  // Eingaben zum Reservoir: Entität mit dem bisherigen Wert, kleinster und größter Wert (wie number.py)
+  const RES = { fuellstand: ["number.yourloops_reservoir_korrigieren", 0, 300], fuellmenge: ["number.yourloops_reservoir_fuellmenge", 20, 300] };
+
   class Karte extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
       this._offen = new Set();
+      this._res = { fuellstand: { wert: null }, fuellmenge: { wert: null } }; // Eingaben zum Reservoir, solange nicht gespeichert
       PebsAktualisieren.anbinden(this.shadowRoot);
       const w = this.shadowRoot;
       const zeig = (ev) => {
@@ -443,10 +462,15 @@
         const k = ev.target.closest?.("#neu");
         const la = ev.target.closest?.("[data-la]");
         if (la) return this._laKlick(la);
+        const res = ev.target.closest?.("[data-res]"), weg = ev.target.closest?.("[data-res-x]");
+        if (res) return this._resSpeichern(res.dataset.res);
+        if (weg) { const f = w.getElementById(`res-${weg.dataset.resX}`); f.value = ""; this._res[weg.dataset.resX].wert = ""; f.focus({ preventScroll: true }); return; }
         if (k && this._h) PebsAktualisieren.anbinden(w).aktualisieren(k, () => this._abrufen());
         else zeig(ev);
       });
-      w.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
+      w.addEventListener("input", (ev) => { const k = ev.target.dataset?.feld; if (k) this._res[k].wert = ev.target.value; });
+      w.addEventListener("focusout", (ev) => { const k = ev.target.dataset?.feld; if (k && ev.target.value.trim() === "" && !ev.relatedTarget?.dataset?.res) { this._res[k].wert = null; this._res[k].sp = null; setTimeout(() => this._zeichnen(true), 200); } });
+      w.addEventListener("keydown", (ev) => { const k = ev.target.dataset?.feld; if (k && ev.key === "Enter") { ev.preventDefault(); this._resSpeichern(k); return; } if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
       for (const art of ["pointermove", "pointerdown"]) w.addEventListener(art, (ev) => this._zeiger(ev));
       w.addEventListener("pointerout", (ev) => { if (ev.pointerType === "mouse" && this._zEl && !this._zEl.contains(ev.relatedTarget)) this._zeigerWeg(); });
       w.addEventListener("toggle", (ev) => { const d = ev.target.dataset?.d; if (d) this._offen[ev.target.open ? "add" : "delete"](d); }, true);
@@ -829,6 +853,57 @@
       return `<div class="raster jetztk">${leben}</div><div class="raster breit">${modus}${essen}${basal}${aenderung}${fern}</div>`;
     }
 
+    // ---------------------------------------------------------------- Reservoir, Therapie-Einstellungen, Geräte (ab 3.10.0)
+    async _resSpeichern(k) {
+      const r = this._res[k], [id, min, max] = RES[k];
+      if (r.laeuft) return;
+      const text = String(r.wert ?? this._h.states[id]?.state ?? "").trim().replace(",", "."), wert = Number(text);
+      const melden = (t, art, weg) => { clearTimeout(r.uhr); r.sp = [t, art]; this._zeichnen(true); if (weg) r.uhr = setTimeout(() => { r.sp = null; this._zeichnen(true); }, 8000); };
+      if (!/^\d+(\.\d+)?$/.test(text) || wert < min || wert > max) return melden(`Bitte eine Zahl von ${min} bis ${max} eintragen`, "schlecht");
+      r.laeuft = true; r.wert = text.replace(".", ","); melden("Wird gespeichert …", "warte");
+      try {
+        const erg = (await this._h.callService("yourloops", "reservoir", { [k]: wert }, undefined, false, true))?.response || {};
+        r.laeuft = false;
+        if (!erg.ok) return melden(`Nicht gespeichert: ${erg.text || "keine Antwort"}`, "schlecht");
+        r.wert = null; melden(`Gespeichert ✓ ${erg.text || ""}`, "", true);
+      } catch (err) { r.laeuft = false; melden(`Nicht gespeichert: ${err?.message || err}`, "schlecht"); }
+    }
+    _einstellungen() {
+      const E = P + "einstellung_", r = P + "reservoir_fuellstand", leer = this._v(P + "reservoir_leer"), std = this._a(r, "reicht_noch_stunden"), pr = this._a(r, "prozent"), a = (n) => this._a(r, n);
+      const gruppe = (i, n, x) => `<div class="gruppe"><h3>${icon(i)}${n}</h3>${x}</div>`;
+      const knapp = da(std) && Number(std) < 12, teile = [["i1", "Basal", a("davon_basal")], ["i2", "Bolus", a("davon_bolus")], ["t1", "Befüllen", a("davon_befuellen")]];
+      const tank = this._kachel({ e: r, f: !da(this._v(r)) ? "grau" : knapp ? "orange" : "tuerkis", i: "mdi:cup-water", n: "Füllstand", r: "geschätzt",
+        x: `<div class="tank"><div class="behaelter"><i style="height:${klemme(Number(pr) || 0, 0, 100)}%"></i><b>${da(pr) ? zahl(pr) + " %" : "–"}</b></div><div><div class="w" style="margin:0">${zahl(this._v(r))} <small>IE</small></div><div class="z">${leer ? `reicht bis etwa ${esc(this._datum(leer, { weekday: "short" }))} ${this._tag(leer)}, ${this._uhrzeit(leer)} Uhr<br>${this._noch(leer)}` : esc(a("hinweis") || "")}</div></div></div>` });
+      const weg = this._kachel({ e: r, f: "lila", i: "mdi:needle", n: "Abgegeben seit dem Wechsel", w: zahl(a("verbraucht"), 1), u: "IE", t: a("gewechselt") ? `Wechsel ${this._zeitpunkt(a("gewechselt"))}` : "",
+        x: (da(a("verbraucht")) ? this._stapel(teile) + this._legende(teile, "IE") : "") + this._chips([da(a("verbrauch_pro_tag")) && ["mdi:calendar-today", `etwa ${zahl(a("verbrauch_pro_tag"))} IE pro Tag`]]) });
+      const feld = (k, f, i, n, klein) => {
+        const o = this._res[k], id = RES[k][0], wert = o.wert ?? zahl(this._v(id), 1).replace("–", "");
+        return `<div class="ein f-${f}"><div class="n"><i>${icon(i)}</i><span>${n}<small>${klein}</small></span></div><div class="eing"><label><button type="button" class="weg" data-res-x="${k}" aria-label="${n}: Feld leeren">✕</button><input id="res-${k}" data-feld="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${n} in IE" value="${esc(wert)}">IE</label><button type="button" class="kn" data-res="${k}"${o.laeuft ? " disabled" : ""}>${icon("mdi:content-save-outline")}Speichern</button></div>${o.sp ? `<span class="sp ${o.sp[1]}" role="status">${esc(o.sp[0])}</span>` : ""}</div>`;
+      };
+      const ein = `<div class="k f-blau">${feld("fuellstand", "gruen", "mdi:cellphone-check", "Pumpe zeigt gerade", "Wert von der Pumpe eintragen")}${feld("fuellmenge", "blau", "mdi:cup", "Füllmenge beim Wechsel", "gilt auch für die nächsten")}${a("quelle") ? `<div class="klein">Grundlage der Schätzung: ${esc(a("quelle"))}</div>` : ""}</div>`;
+
+      const u = this._v(E + "hypo_grenze"), o = this._v(E + "hyper_grenze"), z = this._v(E + "zielwert"), X = (v) => klemme(((Number(v) - 40) / 210) * 100, 0, 100).toFixed(1);
+      const vorher = (id, einheit) => { const v = this._a(id, "vorher"); return da(v) ? `vorher ${zahl(v, 1)} ${einheit}, geändert ${this._tag(this._a(id, "geaendert"), true)}` : ""; };
+      const ziel = `<div class="k f-gruen" data-e="${E}zielwert" role="button" tabindex="0"><div class="n"><i>${icon("mdi:bullseye-arrow")}</i><span>Zielwert und Grenzen</span><small>mg/dL</small></div>${da(u) && da(o) && da(z) ? `<div class="grenzen" style="--u:${X(u)}%;--o:${X(o)}%"><b style="left:${X(z)}%">Ziel ${zahl(z)}</b><i style="left:${X(z)}%"></i></div>` : ""}
+        <div class="drei"><div><b class="gu">${zahl(u)}</b><span>Hypo-Grenze</span></div><div class="haupt"><b class="gz">${zahl(z)}</b><span>Zielwert</span></div><div><b class="go">${zahl(o)}</b><span>Hyper-Grenze</span></div></div><div class="z" style="margin-top:8px">${esc(vorher(E + "zielwert", "mg/dL"))}</div></div>`;
+      const agg = (k, f, i, n) => { const id = `${E}aggressivitaet_${k}`, v = this._v(id); return this._kachel({ e: id, f, i, n, w: zahl(v), u: "%", x: (da(v) ? `<div class="mitte">${this._bar(Number(v) / 2)}</div><div class="unter"><span>vorsichtiger</span><span>stärker</span></div>` : "") + `<div class="z">${esc(vorher(id, "%"))}</div>` }); };
+      const wert = (id, f, i, n, einheit, st = 0) => this._kachel({ e: id, f, i, n, w: zahl(this._v(id), st), u: einheit, t: vorher(id, einheit) });
+      const therapie = `<div class="raster breit">${ziel}${agg("basal", "blau", "mdi:chart-bell-curve-cumulative", "Aggressivität Basal")}${agg("bolus", "lila", "mdi:speedometer", "Aggressivität Bolus")}</div><div class="raster jetztk">`
+        + wert(E + "gesamtinsulin", "lila", "mdi:needle", "Gesamtinsulin 24 h", "IE", 1)
+        + this._kachel({ e: P + "sicherheitsbasal", f: "orange", i: "mdi:shield-half-full", n: "Sicherheitsbasal jetzt", w: zahl(this._v(P + "sicherheitsbasal"), 2), u: "IE/h", t: da(this._a(P + "sicherheitsbasal", "summe_24h")) ? `${zahl(this._a(P + "sicherheitsbasal", "summe_24h"), 1)} IE pro Tag` : "" })
+        + wert(E + "gewicht", "tuerkis", "mdi:scale-bathroom", "Gewicht", "kg", 1) + wert(E + "groesse", "blau", "mdi:human-male-height", "Größe", "cm")
+        + this._kachel({ e: E + "insulintyp", f: "rot", i: "mdi:bottle-tonic-plus-outline", n: "Insulintyp", w: this._v(E + "insulintyp") ?? "–", t: "Code im DBLG1" }) + "</div>";
+
+      const pu = P + "pumpe", cg = P + "cgm", so = P + "software", se = P + "daten_seit", st = P + "status", ok = this._v(st) === "ok", tage = Math.floor((Date.now() - new Date(this._v(se) || "")) / TAGMS);
+      const geraete = `<div class="raster jetztk kurz">`
+        + this._kachel({ e: pu, f: "blau", i: "mdi:cellphone-information", n: "Pumpe", w: this._v(pu) ?? "–", x: this._chips([this._a(pu, "firmware") && ["mdi:chip", `Firmware ${this._a(pu, "firmware")}`]]) })
+        + this._kachel({ e: cg, f: "tuerkis", i: "mdi:access-point", n: "CGM", w: this._v(cg) ?? "–", x: this._chips([this._a(cg, "transmitter_id") && ["mdi:radio-tower", `Transmitter ${this._a(cg, "transmitter_id")}`]]) })
+        + this._kachel({ e: so, f: "lila", i: "mdi:cellphone-cog", n: "DBLG1-Software", w: this._v(so) ?? "–" })
+        + this._kachel({ e: se, f: "orange", i: "mdi:calendar-start", n: "Daten seit", w: this._v(se) ? this._tag(this._v(se), true) : "–", t: tage >= 0 ? `${zahl(tage)} Tage` : "" })
+        + this._kachel({ e: st, f: ok ? "gruen" : "rot", k: ok ? "ok" : "", i: ok ? "mdi:cloud-check-outline" : "mdi:cloud-alert-outline", n: "Status", w: STATUS[this._v(st)] || this._v(st) || "–", t: ok ? pebsStand(this._a(st, "letzter_abruf")) : this._a(st, "fehler") || "" }) + "</div>";
+      return gruppe("mdi:cup-water", "Insulin-Reservoir", `<div class="raster breit">${tank}${weg}${ein}</div>`) + gruppe("mdi:tune-variant", "Therapie-Einstellungen (DBLG1)", therapie) + gruppe("mdi:devices", "Geräte und Profil", geraete);
+    }
+
     // ---------------------------------------------------------------- Loop-Alarm
     async _laDienst(daten) {
       const erg = (await this._h.callService("yourloops", "loop_alarm", daten, undefined, false, true))?.response || {};
@@ -904,6 +979,7 @@
       if (!this._c || !this._h) return;
       if (!sofort && this._vorher && [...this._vorher].every(([id, s]) => this._h.states[id] === s)) return;
       if (!sofort && this._zMaus && this._zEl) return; // solange jemand am Diagramm abliest
+      if (!sofort && this.shadowRoot.activeElement?.dataset?.feld) return; // solange jemand ein Feld ausfüllt
       const auswahl = this.shadowRoot.getSelection?.();
       if (!sofort && auswahl && String(auswahl).length) return; // Markiertes nicht wegzeichnen – kommt mit dem nächsten Wert
       this._gelesen = new Map();

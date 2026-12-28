@@ -54,6 +54,7 @@ to Nightscout. For display and analysis only – not a medical device. German us
   `nightscout_iob` und `nightscout_cob` (Sensor-IDs) bei `jetzt` unter „Insulin aktiv“ die Werte aus Nightscout.
   `bereich: verlauf` (ab 3.9.0) zeigt Verläufe als Kacheln: Blutzucker in den Farben der Bereiche, Basalrate, aktives Insulin.
   `bereich: langzeit` (ab 3.9.0) zeigt den Langzeitverlauf aus der Langzeitstatistik je Woche und je Tag.
+  `bereich: einstellungen` (ab 3.10.0) zeigt Reservoir (mit Eingabe von Pumpenwert und Füllmenge), Therapie-Einstellungen und Geräte.
   Mit `diagramme` (Liste aus `entity`, `name`, `stunden`, `art` glukose | stufen | linie, `farbe`, `icon`, `punkte`) eigene Sensoren.
 - **Loop-Alarm** (seit 3.8): Nachricht aufs Handy, wenn der Loop unterbrochen ist – mit einstellbarer Wartezeit, Wiederholung
   und lauter Stufe, laufender Uhr und Knöpfen für Ruhe und spätere Erinnerung. Eigene Android-Kanäle „Loop unterbrochen“ und

@@ -40,6 +40,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Karten ausliefern | `karte.py` | `async_registrieren` |
 | Karte Meldungen: Liste, Suche, Diagramme | `www/meldungen-karte.js` | `_aufbereiten`, `_wechsel`, `_kennzahlen`, `_diagramme`, `_alter`, `_raster`, `_tabelle` |
 | Karte Daten: Verläufe | `www/daten-karte.js` | `_verlauf`, `_verlaufLaden`, `_diagramm`, `_zeiger` |
+| Karte Daten: Reservoir-Eingabe, Therapie-Einstellungen, Geräte | `www/daten-karte.js` | `_einstellungen`, `_resSpeichern`, `RES` |
 | Karte Daten: Kopf mit Aktualisieren-Knopf, Jetzt, Heute, Statistik, Technik | `www/daten-karte.js` | `_kopf`, `_abrufen`, `PebsAktualisieren` (gemeinsamer Baustein aller peBs-Karten, unverändert lassen), `_jetzt`, `_heute`, `_statistik`, `_technik` |
 
 Passwort, Token und Codes nie in Fehlertexte, Log oder Diagnose. Der Sperrschutz bei der Anmeldung darf nicht umgangen werden.
@@ -139,6 +140,11 @@ Tests: `python -m pytest -q tests`.
   ersetzt die History-Graph-Karten im Tab. `_verlaufLaden` (Verlauf aus dem Recorder, alle 5 Minuten), `_diagramm`, `_zeiger`
   (Ablesen mit Finger oder Maus). Der Recorder liefert nur Änderungen – gleiche Werte sind keine Lücke; Lücke nur bei
   „nicht verfügbar“. „Insulin aktiv“ gilt nur zum Bolus (`punkte: true`). Entitäten der Installation nur in der Kartenkonfiguration.
+
+- **Reservoir, Therapie-Einstellungen, Geräte (seit 3.10.0, Wunsch vom 28.12.2026: bunte Icons statt der Standardkarten):**
+  `bereich: einstellungen` (`_einstellungen`) ersetzt die drei Entitäten-Karten unten im Tab. Die zwei Eingaben speichern über den Dienst
+  `yourloops.reservoir` (`_resSpeichern`, Grenzen in `RES` wie in `beschreibung.py`), Rückmeldung direkt am Feld. Solange ein Feld
+  den Fokus hat, zeichnet die Karte nicht neu; Ungespeichertes steht in `_res`.
 
 ## Versionsnummern und Releases
 
