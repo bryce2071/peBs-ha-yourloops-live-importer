@@ -46,6 +46,8 @@ from .const import (
     ERSTER_ABRUF_STUNDEN,
     FENSTER_STUNDEN,
     GERAET_ID,
+    GLUKOSE_GUELTIG_GRENZEN,
+    GLUKOSE_GUELTIG_MIN,
     HERSTELLER,
     KONF,
     MAX_BLOECKE,
@@ -138,6 +140,7 @@ class YourLoopsKern:
         self.status_attr: dict[str, Any] = {}
         self.parameter: dict[str, dict[str, Any]] = {}  # einst_<name> → Beschreibung (Sensoren nach Bedarf)
         self.sw_version: str | None = None
+        self.glukose_gueltig_min = GLUKOSE_GUELTIG_MIN  # so alt darf die Messung höchstens sein (anzeige.json)
         self._token: dict[str, Any] | None = None
         self._spur: str | None = None
         self._ns_ok: bool | None = None
@@ -168,6 +171,8 @@ class YourLoopsKern:
             if isinstance(e, dict) and str(e.get("key") or "").startswith("einst_"):
                 self.parameter[e["key"]] = e
         self.sw_version = self._sw_version(ein, await self._zustand())
+        anzeige = await self._json("anzeige.json", {})
+        self._glukose_gueltig(anzeige.get("glukose_gueltig_min") if isinstance(anzeige, dict) else None)
 
     async def async_start(self) -> None:
         """Nach dem Anlegen der Entitäten: Zeitplan, Push-Antworten, sofort Info/Zeitwerte, Abruf nach 30 s."""
@@ -257,7 +262,7 @@ class YourLoopsKern:
         Fehlt ein Wert (None), bleibt der alte; {"wert": None} macht den Sensor „unbekannt“.
         """
         geaendert: set[str] = set()
-        jetzt = time.time()
+        jetzt = dt_util.utcnow().timestamp()
         if (werte or {}).get("loop_aktiv"):
             self._loop_bekannt = True
         for key, w in (werte or {}).items():
@@ -275,6 +280,19 @@ class YourLoopsKern:
                 geaendert.add(key)
         if geaendert:
             async_dispatcher_send(self.hass, SIGNAL_WERTE, geaendert)
+
+    def _glukose_gueltig(self, minuten: Any) -> None:
+        """Frist übernehmen (in den Grenzen) und in der Zahlen-Entität zeigen; Unsinn lässt sie, wie sie ist."""
+        try:
+            self.glukose_gueltig_min = min(max(int(minuten), GLUKOSE_GUELTIG_GRENZEN[0]), GLUKOSE_GUELTIG_GRENZEN[1])
+        except (TypeError, ValueError):
+            pass
+        self._sensoren_setzen({"glukose_gueltig": self.glukose_gueltig_min}, immer=("glukose_gueltig",))
+
+    async def glukose_gueltig_setzen(self, minuten: Any) -> None:
+        """Eingabe aus ``number.yourloops_glukose_gueltig``: dauerhaft ablegen, der Glukose-Sensor prüft sofort neu."""
+        self._glukose_gueltig(minuten)
+        await self._json_schreiben("anzeige.json", {"glukose_gueltig_min": self.glukose_gueltig_min})
 
     @callback
     def wert_wiederherstellen(self, key: str, wert: Any, attr: dict[str, Any], seit: float) -> None:

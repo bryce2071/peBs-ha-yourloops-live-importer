@@ -1,7 +1,8 @@
-"""Eingabefelder für das Reservoir – gleiche Entitäts-IDs wie das frühere MQTT-Gerät.
+"""Eingabefelder für Reservoir und Glukose – Reservoir mit gleichen Entitäts-IDs wie das frühere MQTT-Gerät.
 
 - ``number.yourloops_reservoir_korrigieren``: zeigt die Schätzung; Eintippen = Wert von der Pumpe jetzt.
 - ``number.yourloops_reservoir_fuellmenge``: Füllmenge des laufenden Reservoirs (gilt auch für die nächsten).
+- ``number.yourloops_glukose_gueltig``: so viele Minuten nach der Messung gilt der Glukosewert höchstens.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
 
 class YourLoopsZahl(YourLoopsEntitaet, NumberEntity):
-    """Eingabefeld; die Eingabe geht an die Reservoir-Rechnung (wie der Dienst yourloops.reservoir)."""
+    """Eingabefeld; die Eingabe geht an die Reservoir-Rechnung (wie der Dienst yourloops.reservoir) bzw. an den Kern."""
 
     _eigene_ha_attribute = frozenset({"min", "max", "step", "mode"})
 
@@ -45,7 +46,9 @@ class YourLoopsZahl(YourLoopsEntitaet, NumberEntity):
         return zahl(self._wert)  # ganze Zahl bleibt ganz (Zustand „123“ wie bei MQTT, nicht „123.0“)
 
     async def async_set_native_value(self, value: float) -> None:
-        if self._schluessel == "reservoir_korrektur":
+        if self._schluessel == "glukose_gueltig":
+            await self._kern.glukose_gueltig_setzen(value)
+        elif self._schluessel == "reservoir_korrektur":
             await self._kern.reservoir_eintragen(fuellstand=value, quelle="Dashboard")
         else:
             await self._kern.reservoir_eintragen(fuellmenge=value, quelle="Dashboard")

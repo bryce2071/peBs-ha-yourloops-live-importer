@@ -35,6 +35,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Loop-Alarm: Bedienung in der Karte | `www/daten-karte.js` | `_loopalarm`, `_laKlick`, `LA` |
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
 | Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
+| Glukose gilt höchstens … Minuten | `kern.py`, `sensor.py`, `number.py` | `glukose_gueltig_setzen`, `_rest_s`, Karte `_frist` |
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
 | Karten ausliefern | `karte.py` | `async_registrieren` |
@@ -88,6 +89,18 @@ Tests: `python -m pytest -q tests`.
   Startseite ein. Beschreibung: `www/peBs-zugaenge/README.md` in Home Assistant.
 - Beides hängt an den Status-Werten (`code_noetig`, `anmeldung_noetig`, `anmeldung_fehlgeschlagen`, `keine_zugangsdaten`), an
   `sensor.yourloops_letzte_daten` und am Attribut `nightscout` („HTTP 401/403“). Nicht umbenennen, ohne dort mitzuziehen.
+
+## Kein alter Blutzuckerwert (seit 3.12.0)
+
+- **Wunsch des Nutzers (29.12.2026):** Kommt kein neuer Wert, darf der alte höchstens 15–20 Minuten stehen bleiben, danach überall
+  „–“ oder „nicht verfügbar“, einstellbar, dazu ein Alarm mit Grund – aber nicht, während ein neuer Sensor aufwärmt.
+- **Hier:** `sensor.yourloops_glukose` ist nur verfügbar, solange die **Messung** (Attribut `zeit`, nicht die Ankunft) höchstens
+  `number.yourloops_glukose_gueltig` Minuten alt ist (Vorgabe 15, 5–60, Ablage `anzeige.json`). Bis 3.11 waren es fest 30 Minuten ab
+  Ankunft. YourLoops hinkt nach (Messung bei Ankunft meist 3–4 Minuten alt, vor dem nächsten Wert 8–9): unter 15 wird es oft kurz leer.
+- **Karte:** `_frist` gilt auch für fremde Sensoren mit Messzeit im Attribut `date` (Nightscout behält den letzten Wert ewig); die Linie endet
+  bei der letzten Messung.
+- **Außerhalb des Repos:** Die Sensoren `sensor.pitsbz_…` (packages/diabetes.yaml) lesen dieselbe Zahl. Den Alarm „Kein Blutzuckerwert“ mit
+  Grund macht der „peBs Zugangs-Alarm“ (Schlüssel `blutzucker`), Beschreibung in `www/peBs-zugaenge/README.md` in Home Assistant.
 
 ## Vergleich zweier Zeiträume (seit 3.6.0)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.11.0"
+VERSION = "3.12.0"
 REPO = "https://github.com/bryce2071/peBs-ha-yourloops-live-importer"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
@@ -38,7 +38,8 @@ RUECKBLICK_TAGE = 400  # so weit zurück werden Tageswerte nachgeladen (höchste
 BLOCK_TAGE = 7  # Tage je Abruf beim Nachladen
 MAX_BLOECKE = 20  # Abrufe je Lauf beim Nachladen (mit 2 s Pause)
 START_VERZOEGERUNG_S = 30  # erster Abruf nach dem Start
-GLUKOSE_GUELTIG_S = 1800  # Glukose ohne neue Werte nach 30 min „nicht verfügbar“
+GLUKOSE_GUELTIG_MIN = 15  # Vorgabe: so alt darf die Messung höchstens sein, danach ist die Glukose „nicht verfügbar“
+GLUKOSE_GUELTIG_GRENZEN = (5, 60)  # einstellbar über number.yourloops_glukose_gueltig
 DATEN_MAX_STUNDEN = 168  # Dienst yourloops.daten: so weit zurück (der Speicher hält Glukose 50 h, Insulin bis 7 Tage)
 
 # Einrichtung (data) und Optionen

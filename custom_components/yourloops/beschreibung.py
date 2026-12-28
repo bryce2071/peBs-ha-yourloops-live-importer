@@ -2,7 +2,7 @@
 frühere MQTT-Gerät „YourLoops (DBLG1)“ der Pyscript-Fassung 2.2.0.
 
 Beschreibung je Schlüssel: name, icon, unit_of_measurement, device_class, state_class, entity_category,
-suggested_display_precision; dazu expire_after (Sekunden ohne neue Werte → nicht verfügbar) und bei den
+suggested_display_precision; dazu ablauf (Wert gilt nur eine einstellbare Zeit nach der Messung) und bei den
 Eingabefeldern min, max, step, mode.
 """
 
@@ -32,7 +32,10 @@ SENSOREN = {
     # aktuell
     "glukose": ("sensor", "sensor.yourloops_glukose",
                 _cfg("Glukose", "mdi:diabetes", "mg/dL", "blood_glucose_concentration", "measurement", stellen=0,
-                     extra={"expire_after": 1800})),
+                     extra={"ablauf": True})),
+    "glukose_gueltig": ("number", "number.yourloops_glukose_gueltig",
+                        _cfg("Glukose gilt höchstens", "mdi:timer-alert-outline", "min", kat="config",
+                             extra={"min": 5, "max": 60, "step": 1, "mode": "box"})),
     "insulin_aktiv": ("sensor", "sensor.yourloops_insulin_aktiv",
                       _cfg("Insulin aktiv (beim letzten Bolus)", "mdi:water-percent", "IE", sc="measurement", stellen=2)),
     "basal": ("sensor", "sensor.yourloops_basalrate",

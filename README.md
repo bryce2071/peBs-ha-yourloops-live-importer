@@ -19,7 +19,7 @@ to Nightscout. For display and analysis only – not a medical device. German us
 
 - **Gerät „YourLoops (DBLG1)“** mit rund 100 Entitäten (Präfix `sensor.yourloops_`, `binary_sensor.yourloops_`,
   `number.yourloops_`):
-  - **Aktuell:** Glukose (mit Trend, Pfeil und Änderung; nach 30 Minuten ohne neue Werte „nicht verfügbar“),
+  - **Aktuell:** Glukose (mit Trend, Pfeil und Änderung; „nicht verfügbar“, sobald die Messung älter als 15 Minuten ist, einstellbar mit `number.yourloops_glukose_gueltig`),
     Insulin aktiv (DBLG1, beim letzten Bolus), Basalrate, Loop aktiv, letzter Bolus, letzte KH, letzte Mahlzeit,
     letzte Extra-KH, letzter Alarm, letzte Daten.
   - **Heute** (ab 0 Uhr): Insulin, Bolus (automatisch/Mahlzeit/von Hand), Basal, KH, Extra-KH, Alarme.

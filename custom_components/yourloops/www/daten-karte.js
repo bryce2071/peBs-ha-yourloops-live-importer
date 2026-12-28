@@ -22,7 +22,7 @@
 
   const HILFE = {
     jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht mit Datum und Uhrzeit, wann zuletzt aktualisiert wurde, und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
-      "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. Grau heißt: Der Wert ist älter als 20 Minuten.",
+      "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. <b>Neu in 3.12:</b> Ist die letzte Messung älter als „Glukose gilt höchstens“ (Vorgabe 15 Minuten, einstellbar über die Entität number.yourloops_glukose_gueltig), steht hier „–“ statt eines alten Werts.",
       "<b>Loop:</b> grün = läuft, orange = nicht in Betrieb (dann läuft die Sicherheitsbasalrate) mit der Zeit seit dem Umschalten.",
       "<b>Insulin aktiv (DBLG1)</b> ist der Stand beim letzten Bolus und kann deshalb älter sein; Nightscout rechnet laufend selbst.",
       "<b>Reservoir</b> ist geschätzt: Füllmenge minus abgegebenes Insulin."],
@@ -31,7 +31,8 @@
     verlauf: ["<b>Neu in 3.9 – Verläufe als Kacheln:</b> Oben steht der aktuelle Wert, darunter der Verlauf, unten Tiefst- und Höchstwert. Mit dem Finger oder der Maus über das Diagramm fahren zeigt Uhrzeit und Wert an dieser Stelle. Antippen der Überschrift öffnet den Verlauf in Home Assistant.",
       "<b>Blutzucker:</b> Die Linie hat die Farbe des Bereichs: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der grüne Streifen ist der Zielbereich.",
       "<b>Insulin aktiv (DBLG1)</b> kennt YourLoops nur zum Zeitpunkt eines Bolus. Dazwischen bleibt die Linie auf dem letzten Stand stehen, das Insulin wirkt in Wirklichkeit weiter ab. Jeder Punkt ist ein neuer Stand.",
-      "Die Kacheln holen den Verlauf alle 5 Minuten neu, der aktuelle Wert kommt sofort dazu."],
+      "Die Kacheln holen den Verlauf alle 5 Minuten neu, der aktuelle Wert kommt sofort dazu.",
+      "<b>Neu in 3.12 – kein alter Blutzucker:</b> Ist die letzte Messung zu alt, steht oben „–“ mit der Uhrzeit der letzten Messung, und die Linie hört dort auf."],
     statistik: ["<b>Neu in 3.9 – mehr Zeiträume:</b> gestern, vorgestern, dieser und letzter Monat, letzte und vorletzte 3 Monate. Alles außer „heute“ rechnet mit vollständigen Tagen bis gestern. „Letzte 3 Monate“ läuft bis gestern, „vorletzte 3 Monate“ sind die drei Monate davor. Fehlen Tage, steht in Orange dabei, wie viele vorhanden sind.",
       "7 und 14 Tage sind vollständige Tage bis gestern, „heute“ läuft noch.",
       "Haken und Ausrufezeichen beziehen sich auf die Ziele des internationalen Konsens: über 70 % im Zielbereich, unter 4 % unter 70, unter 25 % über 180, Schwankung höchstens 36 %."],
@@ -512,6 +513,10 @@
       return ms < 2 * TAGMS ? `noch ${Math.round(ms / STD)} Std.` : `noch ${Math.floor(ms / TAGMS)} Tage`;
     }
 
+    // So lange gilt ein Blutzuckerwert nach der Messung (Millisekunden)
+    _frist() { return (Number(this._v("number.yourloops_glukose_gueltig")) || 15) * 6e4; }
+    _warm() { const w = B + "sensor_waermt_auf", bis = this._a(w, "bis"); return this._v(w) === "on" && new Date(bis) > Date.now() ? `Sensor wärmt auf bis ${this._uhrzeit(bis)} Uhr` : ""; }
+
     // ---------------------------------------------------------------- Bausteine
     _kachel(o) {
       return `<div class="k f-${o.f || "blau"} ${o.k || ""}"${o.e ? ` data-e="${o.e}" role="button" tabindex="0"` : ""}><div class="n"><i>${icon(o.i)}</i><span>${esc(o.n)}</span>${o.r ? `<small>${esc(o.r)}</small>` : ""}</div>`
@@ -545,12 +550,12 @@
 
     // ---------------------------------------------------------------- Jetzt
     _jetzt() {
-      const g = P + "glukose", wert = this._v(g), zeit = this._a(g, "zeit"), alt = !da(wert) || Date.now() - new Date(zeit) > 20 * 6e4, d = this._a(g, "delta");
+      const g = P + "glukose", zeit = this._a(g, "zeit"), roh = this._v(g), wert = da(roh) && !(Date.now() - new Date(zeit) > this._frist()) ? roh : null, d = this._a(g, "delta");
       const X = (v) => klemme(((v - 40) / 280) * 100, 2, 98);
-      const held = `<div class="k held f-${alt ? "grau" : stufe(wert)}" data-e="${g}" role="button" tabindex="0"><div class="deko">${icon("mdi:water")}</div>
+      const held = `<div class="k held f-${stufe(wert)}" data-e="${g}" role="button" tabindex="0"><div class="deko">${icon("mdi:water")}</div>
         <div class="n"><span>Glukose</span><small>${da(wert) ? `${this._uhrzeit(zeit)} Uhr · ${this._wann(zeit)}` : ""}</small></div>
-        ${da(wert) ? `<div class="gross"><b>${zahl(wert)}</b><span>${esc(this._a(g, "pfeil") || "")}</span><em>mg/dL</em></div><div class="z">${[this._a(g, "trend"), da(d) ? `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} in 5 Min.` : "", alt ? "Wert ist älter als 20 Minuten" : ""].filter(Boolean).map(esc).join(" · ")}</div>
-        <div class="skala"><i style="left:${X(wert)}%"></i></div><div class="marken"><span style="left:10.7%">70</span><span style="left:50%">180</span><span style="left:75%">250</span></div>` : `<div class="gross"><b>–</b></div><div class="z">Keine aktuellen Werte</div>`}</div>`;
+        ${da(wert) ? `<div class="gross"><b>${zahl(wert)}</b><span>${esc(this._a(g, "pfeil") || "")}</span><em>mg/dL</em></div><div class="z">${[this._a(g, "trend"), da(d) ? `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} in 5 Min.` : ""].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="skala"><i style="left:${X(wert)}%"></i></div><div class="marken"><span style="left:10.7%">70</span><span style="left:50%">180</span><span style="left:75%">250</span></div>` : `<div class="gross"><b>–</b></div><div class="z">${esc(["Kein aktueller Wert", this._warm()].filter(Boolean).join(" · "))}</div>`}</div>`;
       const l = B + "loop_aktiv", an = this._v(l), seit = this._a(l, "seit"), frisch = this._a(l, "daten_aktuell") !== false, basal = P + "basalrate";
       const loop = this._kachel({ e: l, f: an === "on" ? "gruen" : an === "off" ? "orange" : "grau", k: an === "on" ? "ok" : an === "off" ? "warn" : "", i: an === "on" ? "mdi:sync-circle" : "mdi:sync-alert", n: "Loop",
         w: an === "on" ? "Läuft" : an === "off" ? "Nicht in Betrieb" : "Unbekannt", t: [an === "off" ? this._a(l, "modus") : "", seit ? `seit ${this._uhrzeit(seit)} Uhr (${this._wann(seit)})` : "", frisch ? "" : "Daten nicht aktuell"].filter(Boolean).join(" · "),
@@ -628,13 +633,17 @@
     }
     _diagramm(d, i) {
       const s = this._s(d.entity), roh = this._v(d.entity), jetzt = Date.now(), std = Number(d.stunden) || 24, von = jetzt - std * STD, bz = d.art === "glukose", stufen = d.art === "stufen";
-      const u = d.einheit ?? s?.attributes?.unit_of_measurement ?? "", stellen = bz ? 0 : 2, wert = da(roh) ? Number(roh) : null;
+      const u = d.einheit ?? s?.attributes?.unit_of_measurement ?? "", stellen = bz ? 0 : 2;
+      // Blutzucker mit bekannter Messzeit (YourLoops „zeit“, Nightscout „date“): ein zu alter Wert zählt nicht mehr
+      const messung = bz ? +new Date(s?.attributes?.zeit || s?.attributes?.date || NaN) : NaN, veraltet = jetzt - messung > this._frist();
+      const wert = da(roh) && !veraltet ? Number(roh) : null;
       const f = bz ? stufe(wert) : d.farbe || "blau", name = d.name || s?.attributes?.friendly_name || d.entity;
       // Punkte im Zeitraum: der letzte davor gilt am linken Rand, der aktuelle Wert am rechten
       const alle = this._vd?.reihen?.[d.entity] || [], p = [];
       for (const [t, v] of alle) { if (t < von) p[0] = [von, v]; else p.push([t, v]); }
       const geaendert = +new Date(s?.last_changed || 0);
       if (wert !== null && alle.length && geaendert > (p.at(-1)?.[0] || 0) + 1000) p.push([Math.max(geaendert, von), wert]);
+      if (veraltet) { while (p.length && p.at(-1)[0] > messung + 10 * 6e4) p.pop(); if (messung < von) p.length = 0; else if (p.length) p.push([Math.max(messung, p.at(-1)[0]), null]); }
       const werte = p.filter((x) => x[1] !== null), kopf = `<div class="n" data-e="${esc(d.entity)}" role="button" tabindex="0"><i>${icon(d.icon || (bz ? "mdi:water" : "mdi:chart-line"))}</i><span>${esc(name)}</span><small>letzte ${std} Std.</small>${icon("mdi:chevron-right")}</div>`;
       if (!werte.length) return `<div class="k f-${f}">${kopf}<div class="dia"><span class="leer">${esc(!this._vd ? "Verlauf wird geladen …" : this._vd.fehler || "Keine Werte in diesem Zeitraum")}</span></div></div>`;
       const min = Math.min(...werte.map((x) => x[1])), max = Math.max(...werte.map((x) => x[1]));
@@ -673,7 +682,7 @@
       const chips = this._chips([["mdi:arrow-down", `tiefster ${zahl(min, stellen)}`], ["mdi:arrow-up", `höchster ${zahl(max, stellen)}`], !d.punkte && ["mdi:approximately-equal", `Ø ${zahl(mitte, bz ? 0 : 1)}`], bz && ["mdi:bullseye-arrow", `${zahl(imZiel)} % im Ziel`]]);
       const punkte = d.punkte ? werte.filter((x) => x[0] > von).map(([t, v]) => `<em style="left:${r(X(t))}%;top:${r(Y(v))}%"></em>`).join("") : "";
       this._punkte[i] = { von, jetzt, teile, stufen, u, stellen };
-      return `<div class="k vk f-${f}">${kopf}<div class="vw"><div class="w"><b>${zahl(wert, stellen)}</b> <small>${esc(u)}</small></div></div>${chips}
+      return `<div class="k vk f-${f}">${kopf}<div class="vw"><div class="w"><b>${zahl(wert, stellen)}</b> <small>${esc(u)}</small></div>${bz && wert === null ? `<div class="z">${esc([veraltet ? `Kein aktueller Wert, letzte Messung ${this._uhrzeit(messung)} Uhr (${this._wann(messung)})` : "Kein aktueller Wert", this._warm()].filter(Boolean).join(" · "))}</div>` : ""}</div>${chips}
         <div class="dia" data-dia="${i}" role="img" aria-label="${esc(`${name}, letzte ${std} Stunden: tiefster Wert ${zahl(min, stellen)}, höchster ${zahl(max, stellen)} ${u}`)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${farben}${ver}</defs>${bz ? `<rect x="0" width="100" y="${r(Y(180))}" height="${r(Y(70) - Y(180))}" fill="var(--gruen)" opacity=".1"/>` : ""}${senk}${gitter}<path d="${flaeche}" fill="url(#${bz ? g : `${g}f`})"${bz ? ' opacity=".2"' : ""}/><path class="linie" d="${linie}" stroke="${bz ? `url(#${g})` : "var(--f)"}"/></svg>${yText}${xText}${punkte}${wert !== null ? `<em class="jetzt" style="left:100%;top:${r(Y(wert))}%"></em>` : ""}</div></div>`;
     }
     // Zeitgewichtet über alle Abschnitte der Linie

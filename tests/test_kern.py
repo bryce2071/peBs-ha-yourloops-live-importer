@@ -24,9 +24,9 @@ from custom_components.yourloops.beschreibung import SENSOREN
 async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrappe) -> None:
     datei_schreiben(hass, "token.json", token())
     await einrichten(hass)
-    # 78 feste Entitäten mit den IDs des früheren MQTT-Geräts (Parameter kommen mit den Einstellungen)
+    # 79 feste Entitäten (78 davon mit den IDs des früheren MQTT-Geräts; Parameter kommen mit den Einstellungen)
     assert {eid for _p, eid, _b in SENSOREN.values()} <= set(hass.entitaeten)
-    assert len(hass.entitaeten) == 78
+    assert len(hass.entitaeten) == 79
     assert zustand(hass, "sensor.yourloops_glukose").state == "unavailable"  # noch keine Werte
 
     assert await hass.spaeter_ausloesen() >= 1  # Abruf 30 s nach dem Start (dazu der Ablauf der Glukose)
@@ -55,7 +55,7 @@ async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrap
     assert ziel.attributes["unit_of_measurement"] == "mg/dL"
     assert zustand(hass, "sensor.yourloops_einstellung_gewicht").attributes["device_class"] == "weight"
     assert zustand(hass, "sensor.yourloops_einstellung_insulintyp").state == "2"
-    assert len(hass.entitaeten) == 81
+    assert len(hass.entitaeten) == 82
     # Gerät mit der DBLG1-Software
     geraet = hass.geraete._suchen({("yourloops", "yourloops_dblg1")})
     assert geraet is not None and geraet.sw_version == "9.9.9.9"
@@ -91,15 +91,32 @@ async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrap
     assert neu and all(d["eventType"] == "Temp Basal" for d in neu)
 
 
-async def test_glukose_nach_30_minuten_nicht_verfuegbar(hass, netz_attrappe) -> None:
+async def test_glukose_nach_der_frist_nicht_verfuegbar(hass, netz_attrappe) -> None:
     datei_schreiben(hass, "token.json", token())
     await einrichten(hass)
     await hass.spaeter_ausloesen()
     sensor = hass.entitaeten["sensor.yourloops_glukose"]
     assert sensor.available
-    sensor._kern.werte["glukose"]["seit"] = time.time() - 31 * 60
-    sensor._abgelaufen(None)
+    frist = hass.entitaeten["number.yourloops_glukose_gueltig"]
+    assert zustand(hass, "number.yourloops_glukose_gueltig").state == "15"
+
+    def gemessen_vor(minuten: float) -> None:  # es zählt die Messung; angekommen ist der Wert gerade erst
+        t = ha_attrappe.UHR.utcnow()
+        sensor._kern.werte["glukose"]["attr"]["zeit"] = (t - timedelta(minutes=minuten)).isoformat()
+        sensor._kern.werte["glukose"]["seit"] = t.timestamp()
+        sensor._abgelaufen(None)
+
+    gemessen_vor(14)
+    assert zustand(hass, "sensor.yourloops_glukose").state != "unavailable"
+    gemessen_vor(16)
     assert zustand(hass, "sensor.yourloops_glukose").state == "unavailable"
+    await frist.async_set_value(20)  # längere Frist gilt sofort und bleibt nach einem Neustart
+    assert zustand(hass, "sensor.yourloops_glukose").state != "unavailable"
+    assert (await sensor._kern._json("anzeige.json", {})) == {"glukose_gueltig_min": 20}
+    sensor._kern._glukose_gueltig("Unsinn")
+    assert sensor._kern.glukose_gueltig_min == 20
+    sensor._kern._glukose_gueltig(1)
+    assert sensor._kern.glukose_gueltig_min == 5
 
 
 async def test_werte_nach_neustart_wiederhergestellt(hass, netz_attrappe) -> None:
@@ -112,7 +129,7 @@ async def test_werte_nach_neustart_wiederhergestellt(hass, netz_attrappe) -> Non
             jetzt,
         ),
         "sensor.yourloops_glukose": ha_attrappe.State(
-            "sensor.yourloops_glukose", "150", {"zeit": "x"}, datetime.fromtimestamp(time.time() - 3600).astimezone()
+            "sensor.yourloops_glukose", "150", {"zeit": "x"}, jetzt - timedelta(hours=1)
         ),
         "binary_sensor.yourloops_loop_aktiv": ha_attrappe.State("binary_sensor.yourloops_loop_aktiv", "on", {}, jetzt),
         "number.yourloops_reservoir_korrigieren": ha_attrappe.State(

@@ -7,7 +7,6 @@ entstehen, sobald YourLoops sie liefert. ``sensor.yourloops_status`` zeigt Anmel
 from __future__ import annotations
 
 from collections.abc import Callable
-import time
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -19,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
+from . import loop_alarm
 from .beschreibung import SENSOREN
 from .const import SIGNAL_PARAMETER, SIGNAL_WERTE
 from .entitaet import HA_ATTRIBUTE, YourLoopsEntitaet, zahl
@@ -94,7 +94,7 @@ class YourLoopsSensor(YourLoopsEntitaet, SensorEntity):
             self._attr_suggested_display_precision = beschreibung["suggested_display_precision"]
         self._zeitpunkt = klasse == "timestamp"
         self._zahl = not self._zeitpunkt and bool(einheit or zustand or klasse)
-        self._gueltig_s: float | None = beschreibung.get("expire_after")
+        self._ablauf = bool(beschreibung.get("ablauf"))  # Wert gilt nur eine Zeit lang nach der Messung
         self._ablauf_abbrechen: Callable[[], None] | None = None
 
     @property
@@ -112,22 +112,26 @@ class YourLoopsSensor(YourLoopsEntitaet, SensorEntity):
 
     @property
     def available(self) -> bool:
-        if self._gueltig_s:
-            seit = self._eintrag.get("seit")
-            if seit is None or time.time() - float(seit) > self._gueltig_s:
-                return False
-        return True
+        return not self._ablauf or self._rest_s() > 0
+
+    def _rest_s(self) -> float:
+        """Sekunden, die der Wert noch gilt. Es zählt der Zeitpunkt der Messung, nicht der Ankunft."""
+        messung = loop_alarm.zeit((self._eintrag.get("attr") or {}).get("zeit"))
+        seit = messung.timestamp() if messung else self._eintrag.get("seit")
+        return 0 if seit is None else float(seit) + self._kern.glukose_gueltig_min * 60 - dt_util.utcnow().timestamp()
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        if self._gueltig_s:
+        if self._ablauf:
             self.async_on_remove(self._ablauf_stoppen)
             self._ablauf_planen()
 
     @callback
     def _werte_neu(self, schluessel: set[str] | None) -> None:
+        if self._ablauf and schluessel is not None and "glukose_gueltig" in schluessel:
+            schluessel = None  # neue Frist: sofort neu prüfen
         if schluessel is None or self._schluessel in schluessel:
-            if self._gueltig_s:
+            if self._ablauf:
                 self._ablauf_planen()
             self.async_write_ha_state()
 
@@ -139,12 +143,9 @@ class YourLoopsSensor(YourLoopsEntitaet, SensorEntity):
 
     @callback
     def _ablauf_planen(self) -> None:
-        """Wie expire_after bei MQTT: ohne neue Werte nach der Frist „nicht verfügbar“."""
+        """Ohne neue Messung nach der eingestellten Frist „nicht verfügbar“."""
         self._ablauf_stoppen()
-        seit = self._eintrag.get("seit")
-        if seit is None or not self._gueltig_s:
-            return
-        rest = float(seit) + self._gueltig_s - time.time()
+        rest = self._rest_s()
         if rest > 0:
             self._ablauf_abbrechen = async_call_later(self.hass, rest + 1, self._abgelaufen)
 
