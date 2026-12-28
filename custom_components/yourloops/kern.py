@@ -429,11 +429,22 @@ class YourLoopsKern:
         an = {"on": True, "off": False}.get(str(w.get("wert") or "").lower()) if self._loop_bekannt else None
         return an, (w.get("attr") or {}).get("seit")
 
+    def _loop_warm(self) -> tuple[datetime.datetime, datetime.datetime] | None:
+        """Aufwärmphase des letzten Sensors (von, bis), auch wenn sie schon vorbei ist."""
+        w = self.werte.get("sensor_gestartet") or {}
+        attr = w.get("attr") or {}
+        return loop_alarm.aufwaermen(w.get("wert"), attr.get("aufwaermen_bis"), attr.get("modell"))
+
+    def _loop_daten(self) -> datetime.datetime | None:
+        return loop_alarm.zeit((self.werte.get("letzte_daten") or {}).get("wert"))
+
     async def _loop_takt(self, _jetzt: Any = None) -> None:
         """Jede Minute: Ist eine Nachricht fällig?"""
         async with self._loop_sperre:
             stand = await self._loop_laden()
-            lauf, meldung = loop_alarm.pruefen(stand["einst"], stand["lauf"], *self._loop_stand(), dt_util.utcnow())
+            lauf, meldung = loop_alarm.pruefen(
+                stand["einst"], stand["lauf"], *self._loop_stand(), dt_util.utcnow(), self._loop_warm(), self._loop_daten()
+            )
             if lauf != stand["lauf"]:
                 stand["lauf"] = lauf
                 await self._json_schreiben("loop_alarm.json", stand)
@@ -458,8 +469,9 @@ class YourLoopsKern:
         def uhr(t: datetime.datetime | None) -> str:
             return dt_util.as_local(t).strftime("%H:%M") if t else ""
 
-        stand = loop_alarm.zeit((self.werte.get("letzte_daten") or {}).get("wert"))
-        liste = loop_alarm.nachrichten(einst, meldung, uhr(meldung.get("seit")), uhr(stand), test)
+        liste = loop_alarm.nachrichten(
+            einst, meldung, uhr(meldung.get("seit")), uhr(self._loop_daten()), test, uhr(meldung.get("nach_warm"))
+        )
         seite = str(self.opt.get(OPT_DASHBOARD) or "").strip()
         geklappt = 0
         for ziel in self._loop_handys(einst):
@@ -498,12 +510,14 @@ class YourLoopsKern:
             if not erg["gesendet"]:
                 erg.update({"ergebnis": "fehler", "text": "An kein Handy gesendet. Bitte unten ein Handy auswählen."})
         an, seit = self._loop_stand()
+        warm = self._loop_warm()
         return {
             **erg,
             "einst": dict(einst),
             "lauf": dict(stand["lauf"]),
             "loop": an,
             "seit": seit,
+            "aufwaermen_bis": warm[1].isoformat() if warm and warm[0] <= dt_util.utcnow() < warm[1] else None,
             "ziele": self._loop_handys(einst),
             "handys": sorted(n for n in self.hass.services.async_services_for_domain("notify") if n.startswith("mobile_app_")),
             "kanaele": [loop_alarm.KANAL, loop_alarm.KANAL_LAUT],

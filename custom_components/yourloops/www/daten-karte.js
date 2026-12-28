@@ -47,6 +47,7 @@
     "<b>Therapie-Einstellungen</b> kommen aus dem DBLG1 und lassen sich nur dort ändern. Bei der Aggressivität ist der Strich in der Mitte 100 %. „vorher“ zeigt den letzten anderen Wert und wann er geändert wurde."];
   HILFE.loopalarm = ["<b>Neu in 3.8 – Loop-Alarm:</b> Läuft der Loop nicht mehr, kommt nach der eingestellten Zeit eine Nachricht aufs Handy. Darin läuft eine Uhr mit, wie lange er schon steht.",
     "<b>Stufen:</b> erste Nachricht, dann Wiederholungen, ab der gewählten Wiederholung laut. Schluss ist, wenn der Loop wieder läuft, du „Weiß ich – Ruhe“ antippst oder die Höchstdauer um ist. Ruhe gilt nur für diese eine Unterbrechung.",
+    "<b>Neu in 3.11 – Sensor wärmt auf:</b> Solange ein neuer Sensor aufwärmt, kommt kein Loop-Alarm, und eine schon gesendete Nachricht verschwindet. Danach beginnt die Wartezeit neu: Läuft der Loop nicht an, kommt die erste Nachricht nach der eingestellten Zeit. Hinken die Daten von YourLoops hinterher, wartet sie bis zu 30 Minuten länger, damit es keinen Fehlalarm gibt. „Ruhe“ gilt weiter.",
     "<b>Laute Stufe:</b> „Eigener Ton“ nimmt den Ton des Kanals „Loop unterbrochen – Alarm“. „Ansage“ spricht zusätzlich in Wecker-Lautstärke. „Wecker“ nutzt den Alarm-Kanal der Home-Assistant-App, denselben wie bei den Medikamenten.",
     "<b>Verzögerung:</b> YourLoops wird alle 5 Minuten abgefragt und hinkt oft einige Minuten nach. Die Nachricht kommt also etwas später als eingestellt. Kommen gar keine Daten an (Handset ohne Internet), merkt der Alarm nichts. Er ersetzt die Alarme am Handset nicht."];
   const ALLE = "<b>Neu in 3.4:</b> Bildansicht statt Text und Tabellen. Antippen einer Kachel öffnet den Verlauf des Werts. Texte und Zahlen lassen sich markieren und kopieren. Nur zur Übersicht, keine Grundlage für Therapieentscheidungen.";
@@ -950,7 +951,9 @@
       const offen = this._offen.has("la"), sp = this._laSp ? `<span class="sp ${this._laSp[1]}" role="status">${esc(this._laSp[0])}</span>` : "";
       const knopf = (la, text, i, r = "", gedrueckt) => `<button type="button" class="kn" data-la="${la}"${r !== "" ? ` data-r="${esc(r)}"` : ""}${gedrueckt === undefined ? "" : ` aria-pressed="${gedrueckt}"`}>${i ? icon(i) : ""}${esc(text)}</button>`;
       let lage = "";
-      if (e.an && aus) {
+      const warm = s.aufwaermen_bis && new Date(s.aufwaermen_bis) > new Date();
+      if (e.an && warm) lage = `<div class="k" style="margin-top:12px"><b>${icon("mdi:thermometer-chevron-up")} Neuer Sensor wärmt auf bis ${this._uhrzeit(s.aufwaermen_bis)} Uhr</b><div class="z">So lange kommt kein Loop-Alarm. Läuft der Loop danach nicht an, zählen die Zeiten ab dem Ende des Aufwärmens.</div></div>`;
+      else if (e.an && aus) {
         const t = lf.ruhe ? `Ruhe seit ${this._uhrzeit(lf.ruhe)} Uhr, bis der Loop wieder läuft.` : lf.spaeter ? `Nächste Erinnerung um ${this._uhrzeit(lf.spaeter)} Uhr.` : lf.n ? `${lf.n} ${lf.n === 1 ? "Nachricht" : "Nachrichten"} gesendet, zuletzt um ${this._uhrzeit(lf.zuletzt)} Uhr.` : "Noch keine Nachricht gesendet.";
         lage = `<div class="k warn" style="margin-top:12px"><b>Der Loop steht seit ${this._uhrzeit(seit)} Uhr (${this._wann(seit)})</b><div class="z">${t}</div>${lf.n || lf.ruhe ? `<div class="kns" style="margin-top:8px">${lf.ruhe ? knopf("weiter", "Doch weiter erinnern", "mdi:bell-ring-outline") : knopf("ruhe", "Weiß ich – Ruhe", "mdi:bell-off-outline") + knopf("spaeter", `In ${e.spaeter_min} Min. erinnern`, "mdi:clock-outline")}</div>` : ""}</div>`;
       }

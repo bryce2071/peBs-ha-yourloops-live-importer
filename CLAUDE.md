@@ -30,7 +30,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Vergleich: Eingaben prüfen, Rechnung, Ablage | `vergleich.py` | `auftrag`, `auswerten`, `ablegen` |
 | Vergleich: Dienst, Laden aus Nightscout, Fortschritt | `kern.py` | `_dienst_vergleich`, `_vergleichen` |
 | Karte Vergleich: Formular, Vorlagen, Ergebnis | `www/vergleich-karte.js` | `_vorlagen`, `_pruefen`, `_warten`, `_ergebnis` |
-| Loop-Alarm: Stufen, Texte, Kanäle (ohne Home Assistant) | `loop_alarm.py` | `pruefen`, `antwort`, `nachrichten` |
+| Loop-Alarm: Stufen, Texte, Kanäle (ohne Home Assistant) | `loop_alarm.py` | `pruefen`, `aufwaermen`, `antwort`, `nachrichten` |
 | Loop-Alarm: Minutentakt, Senden, Dienst | `kern.py` | `_loop_takt`, `_loop_senden`, `_dienst_loop_alarm` |
 | Loop-Alarm: Bedienung in der Karte | `www/daten-karte.js` | `_loopalarm`, `_laKlick`, `LA` |
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
@@ -117,6 +117,10 @@ Tests: `python -m pytest -q tests`.
   `loop_alarm.json` = `{einst, lauf}`, `lauf` = `{seit, n, erste, zuletzt, ruhe?, spaeter?}`. Nach einem Neustart zählt erst der
   erste echte Abruf (`_loop_bekannt`), nicht der wiederhergestellte Stand.
 - **Ende:** Loop läuft, „Ruhe“ (gilt nur für diese Unterbrechung; ein späteres `seit` beginnt eine neue) oder `dauer_min` um.
+- **Aufwärmen (seit 3.11.0, Wunsch vom 28.12.2026):** Während ein neuer Sensor aufwärmt, kein Alarm; Gesendetes wird gelöscht, `n` beginnt neu,
+  `ruhe` bleibt. Danach zählt `erste_min` ab dem Ende des Aufwärmens. Reichen die YourLoops-Daten noch nicht so weit, wartet die
+  Nachricht höchstens `DATEN_WARTEN` (30 Min.) länger, sonst käme ein Fehlalarm. Phase aus `sensor_gestartet` (`aufwaermen_bis`) über
+  `_loop_warm` → `loop_alarm.aufwaermen`; ohne Endzeit 120 Min. (G7: 30), nie länger als `AUFWAERMEN_MAX` (3 Std.).
 - **Kanäle:** `KANAL` und `KANAL_LAUT` nie umbenennen – der Nutzer hat am Handy je Kanal einen Ton eingestellt. Töne lassen
   sich bei Android nur am Handy wählen, nicht aus Home Assistant.
 - **Laute Stufe** (`laut_art`): `ton` = eigener Alarm-Kanal, `ansage` = dazu TTS mit `media_stream: alarm_stream`, `wecker` =

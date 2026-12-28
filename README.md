@@ -59,7 +59,7 @@ to Nightscout. For display and analysis only – not a medical device. German us
 - **Loop-Alarm** (seit 3.8): Nachricht aufs Handy, wenn der Loop unterbrochen ist – mit einstellbarer Wartezeit, Wiederholung
   und lauter Stufe, laufender Uhr und Knöpfen für Ruhe und spätere Erinnerung. Eigene Android-Kanäle „Loop unterbrochen“ und
   „Loop unterbrochen – Alarm“, damit sich je Stufe ein eigener Ton wählen lässt. Einstellen in der Karte (`bereich: loopalarm`)
-  oder mit `yourloops.loop_alarm`. Hängt an den Daten von YourLoops und ersetzt die Alarme am Handset nicht.
+  oder mit `yourloops.loop_alarm`. Während ein neuer Sensor aufwärmt, kommt kein Alarm (ab 3.11). Hängt an den Daten von YourLoops und ersetzt die Alarme am Handset nicht.
 - **Karte „peBs YourLoops Vergleich“** (`custom:pebs-yourloops-vergleich-karte`, wird mit der Integration geladen): zwei
   Zeiträume gegenüberstellen, zum Beispiel die Zeit vor und nach dem Umstieg auf das DBLG1. Vorlagen oder freie Daten, auf
   Wunsch nur bestimmte Uhrzeiten und Wochentage, einzelne Tage lassen sich auslassen. Grundlage sind die Zuckerwerte aus

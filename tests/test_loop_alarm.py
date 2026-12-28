@@ -93,3 +93,70 @@ async def test_dienst_push_und_knopf(hass, netz_attrappe) -> None:
     await kern._loop_takt()
     assert len(push(hass)) == n
     assert (await dienst(hass, "loop_alarm", aktion="test", laut=True))["gesendet"] == 1
+
+
+def warm_lauf(minuten: int, von: int, bis: int, daten=None, lauf=None, ab=0):
+    """Wie lauf_bis, mit Aufwärmphase; ``daten`` = Rückstand der YourLoops-Daten in Minuten."""
+    lauf, alle = dict(lauf or {}), []
+    warm = (T0 + timedelta(minutes=von), T0 + timedelta(minutes=bis))
+    for m in range(ab, minuten + 1):
+        jetzt = T0 + timedelta(minutes=m)
+        lauf, x = la.pruefen(E, lauf, False, T0.isoformat(), jetzt, warm, jetzt - timedelta(minutes=daten or 0))
+        if x:
+            alle.append((m, x))
+    return lauf, alle
+
+
+def test_aufwaermen_kein_alarm() -> None:
+    assert warm_lauf(129, 0, 120)[1] == []
+    alle = warm_lauf(160, 0, 120)[1]  # Loop läuft danach nicht an: Stufen ab dem Ende des Aufwärmens
+    assert [(m, x["laut"]) for m, x in alle] == [(130, False), (145, False), (160, True)]
+    assert alle[0][1]["nach_warm"] == T0 + timedelta(minutes=120) and alle[0][1]["minuten"] == 130
+    assert "aufgewärmt" in la.nachrichten(E, alle[0][1], "10:44", warm_bis="12:44")[0]["message"]
+
+
+def test_aufwaermen_beginnt_nach_der_ersten_nachricht() -> None:
+    _l, alle = warm_lauf(150, 15, 135)
+    assert [(m, x["art"]) for m, x in alle] == [(10, "alarm"), (15, "weg"), (145, "alarm")]
+    assert alle[2][1]["wiederholung"] == 0
+    # „Ruhe“ gilt weiter, bis der Loop wieder läuft
+    ruhe = la.antwort(E, lauf_bis(12)[0], "ruhe", T0 + timedelta(minutes=12))
+    assert [x["art"] for _m, x in warm_lauf(300, 15, 135, lauf=ruhe, ab=13)[1]] == ["weg"]
+
+
+def test_aufwaermen_wartet_auf_daten_aber_nicht_ewig() -> None:
+    assert [m for m, _x in warm_lauf(155, 0, 120, daten=20)[1]] == [150]
+    assert [m for m, _x in warm_lauf(165, 0, 120, daten=500)[1]] == [160]
+
+
+def test_frueheres_aufwaermen_aendert_nichts() -> None:
+    assert [m for m, _x in warm_lauf(40, -300, -180)[1]] == [10, 25, 40]
+
+
+def test_aufwaermphase_bestimmen() -> None:
+    t = T0.isoformat()
+    assert la.aufwaermen(None, None) is None
+    assert la.aufwaermen(t, None, "G6")[1] == T0 + timedelta(minutes=120)
+    assert la.aufwaermen(t, None, "G7")[1] == T0 + timedelta(minutes=30)
+    assert la.aufwaermen(t, (T0 + timedelta(days=3)).isoformat())[1] == T0 + timedelta(hours=3)
+
+
+async def test_takt_waehrend_aufwaermen(hass, netz_attrappe) -> None:
+    import ha_attrappe  # noqa: PLC0415
+
+    kern = (await einrichten(hass)).runtime_data
+    jetzt = ha_attrappe.UHR.utcnow()
+    await dienst(hass, "loop_alarm", aktion="setzen", an=True, erste_min=5)
+    bis = (jetzt + timedelta(minutes=120)).isoformat()
+    kern._sensoren_setzen(
+        {
+            "loop_aktiv": {"wert": "OFF", "seit": jetzt.isoformat()},
+            "sensor_gestartet": {"wert": jetzt.isoformat(), "aufwaermen_bis": bis, "modell": "G6"},
+        }
+    )
+    ha_attrappe.UHR.vor(minutes=60)
+    await kern._loop_takt()
+    assert push(hass) == [] and (await dienst(hass, "loop_alarm", aktion="stand"))["aufwaermen_bis"] == bis
+    ha_attrappe.UHR.vor(minutes=100)
+    await kern._loop_takt()
+    assert len(push(hass)) == 1 and (await dienst(hass, "loop_alarm", aktion="stand"))["aufwaermen_bis"] is None

@@ -2,7 +2,8 @@
 
 Stufen: erste Nachricht nach ``erste_min`` Minuten Unterbrechung, danach alle ``wdh_min`` Minuten, ab der
 ``laut_ab``. Wiederholung laut. Schluss, sobald der Loop wieder läuft, der Nutzer „Ruhe“ wählt oder ``dauer_min``
-seit der ersten Nachricht um sind. Ablage: ``loop_alarm.json`` = {"einst": …, "lauf": …}.
+seit der ersten Nachricht um sind. Während ein neuer Sensor aufwärmt, kommt nichts: Der Loop kann dann gar nicht
+laufen. Ablage: ``loop_alarm.json`` = {"einst": …, "lauf": …}.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ STANDARD: dict[str, Any] = {
 }
 GRENZEN = {"erste_min": (5, 120), "wdh_min": (0, 120), "laut_ab": (0, 10), "dauer_min": (30, 720), "spaeter_min": (10, 120)}
 TOLERANZ = timedelta(seconds=30)  # der Takt läuft jede Minute
+AUFWAERMEN_MAX = timedelta(hours=3)  # länger schweigt der Alarm nie, auch nicht bei einer falschen Endzeit
+DATEN_WARTEN = timedelta(minutes=30)  # so lange höchstens nach dem Aufwärmen auf neue Daten von YourLoops warten
 
 
 def zeit(text: Any) -> datetime | None:
@@ -40,6 +43,16 @@ def zeit(text: Any) -> datetime | None:
     except ValueError:
         return None
     return t if t.tzinfo else None
+
+
+def aufwaermen(beginn: Any, ende: Any, modell: Any = None) -> tuple[datetime, datetime] | None:
+    """Aufwärmphase des letzten Sensors; ohne Endzeit von YourLoops gilt die übliche Dauer des Modells."""
+    von, bis = zeit(beginn), zeit(ende)
+    if von is None:
+        return None
+    if bis is None or bis <= von:
+        bis = von + timedelta(minutes=30 if "G7" in str(modell or "").upper() else 120)
+    return von, min(bis, von + AUFWAERMEN_MAX)
 
 
 def einstellungen(alt: Any, neu: Any = None) -> dict[str, Any]:
@@ -70,9 +83,18 @@ def dauer_text(minuten: float) -> str:
 
 
 def pruefen(
-    einst: dict[str, Any], lauf: dict[str, Any] | None, an: bool | None, seit: Any, jetzt: datetime
+    einst: dict[str, Any],
+    lauf: dict[str, Any] | None,
+    an: bool | None,
+    seit: Any,
+    jetzt: datetime,
+    warm: tuple[datetime, datetime] | None = None,
+    daten: datetime | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Neuer Stand der Unterbrechung und was zu senden ist: None oder {"art": "alarm"|"zurueck"|"weg", …}."""
+    """Neuer Stand der Unterbrechung und was zu senden ist: None oder {"art": "alarm"|"zurueck"|"weg", …}.
+
+    ``warm`` = Aufwärmphase des letzten Sensors (von, bis), ``daten`` = Zeitpunkt der neuesten Daten von YourLoops.
+    """
     lauf = dict(lauf or {})
     if an is None:
         return lauf, None
@@ -88,11 +110,19 @@ def pruefen(
         return lauf, None
     if beginn is None or start > beginn:  # der Loop lief zwischendurch: neue Unterbrechung
         lauf, beginn = {"seit": start.isoformat(), "n": 0}, start
+    if warm and warm[0] <= jetzt < warm[1]:  # der Sensor wärmt auf: still sein, schon Gesendetes wegnehmen
+        neu = {"seit": lauf["seit"], "n": 0, **({"ruhe": lauf["ruhe"]} if lauf.get("ruhe") else {})}
+        return neu, {"art": "weg"} if lauf.get("n") else None
     if lauf.get("ruhe"):
         return lauf, None
+    nach_warm = warm[1] if warm and beginn < warm[1] <= jetzt else None
     n, spaeter = int(lauf.get("n") or 0), zeit(lauf.get("spaeter"))
     if n == 0:
-        faellig = jetzt - beginn >= timedelta(minutes=einst["erste_min"])
+        ab = (nach_warm or beginn) + timedelta(minutes=einst["erste_min"])
+        faellig = jetzt >= ab
+        if faellig and nach_warm and (daten is None or daten < ab):
+            # YourLoops hinkt oft hinterher: Der Loop kann längst wieder laufen, ohne dass es hier schon zu sehen ist
+            faellig = jetzt >= ab + DATEN_WARTEN
     elif spaeter is not None:
         faellig = jetzt >= spaeter - TOLERANZ
     else:
@@ -107,7 +137,10 @@ def pruefen(
     lauf.pop("spaeter", None)
     lauf.update({"n": n + 1, "zuletzt": jetzt.isoformat(), "erste": lauf.get("erste") or jetzt.isoformat()})
     laut = einst["laut_ab"] > 0 and n >= einst["laut_ab"]
-    return lauf, {"art": "alarm", "wiederholung": n, "laut": laut, "seit": beginn, "minuten": (jetzt - beginn).total_seconds() / 60}
+    meldung = {"art": "alarm", "wiederholung": n, "laut": laut, "seit": beginn, "minuten": (jetzt - beginn).total_seconds() / 60}
+    if nach_warm:
+        meldung["nach_warm"] = nach_warm
+    return lauf, meldung
 
 
 def antwort(einst: dict[str, Any], lauf: dict[str, Any] | None, was: str, jetzt: datetime) -> dict[str, Any]:
@@ -124,7 +157,9 @@ def antwort(einst: dict[str, Any], lauf: dict[str, Any] | None, was: str, jetzt:
     return lauf
 
 
-def nachrichten(einst: dict[str, Any], m: dict[str, Any], uhr: str, stand: str = "", test: bool = False) -> list[dict[str, Any]]:
+def nachrichten(
+    einst: dict[str, Any], m: dict[str, Any], uhr: str, stand: str = "", test: bool = False, warm_bis: str = ""
+) -> list[dict[str, Any]]:
     """Inhalt der Push-Nachrichten (title, message, data) für ein Android-Handy."""
     if m["art"] == "weg":
         return [{"message": "clear_notification", "data": {"tag": TAG}}]
@@ -135,6 +170,8 @@ def nachrichten(einst: dict[str, Any], m: dict[str, Any], uhr: str, stand: str =
     laut, art = m["laut"], einst["laut_art"]
     dauer = dauer_text(m["minuten"])
     text = f"Seit {uhr} Uhr ({dauer}) läuft nur die Sicherheitsbasalrate. Bitte Handset, Pumpe und Sensor prüfen."
+    if warm_bis:
+        text += f" Der neue Sensor ist seit {warm_bis} Uhr aufgewärmt."
     if stand:
         text += f" Stand der Daten: {stand} Uhr."
     data.update(
