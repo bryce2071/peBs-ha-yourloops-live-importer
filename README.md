@@ -77,7 +77,7 @@ to Nightscout. For display and analysis only – not a medical device. German us
 ## Installation
 
 1. **Einstellungen → Marketplace → ⋮ → Benutzerdefinierte Repositories** und
-   `https://github.com/bryce2071/peBs-yourloops-getter` als **Integration** hinzufügen.
+   `https://github.com/bryce2071/peBs-ha-yourloops-live-importer` als **Integration** hinzufügen.
 2. „YourLoops (DBLG1)“ installieren und Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → YourLoops (DBLG1)**:
    E-Mail und Passwort des Hilfsperson-Kontos eingeben. YourLoops schickt dann einen **Code per E-Mail** – auf der

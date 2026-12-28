@@ -14,11 +14,11 @@
     "frontend",
     "http"
   ],
-  "documentation": "https://github.com/bryce2071/peBs-yourloops-getter",
+  "documentation": "https://github.com/bryce2071/peBs-ha-yourloops-live-importer",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/bryce2071/peBs-yourloops-getter/issues",
+  "issue_tracker": "https://github.com/bryce2071/peBs-ha-yourloops-live-importer/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "3.8.1"
+  "version": "3.8.2"
 }

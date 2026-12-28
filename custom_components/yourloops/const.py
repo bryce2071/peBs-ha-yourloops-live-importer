@@ -4,8 +4,8 @@ from __future__ import annotations
 
 DOMAIN = "yourloops"
 NAME = "YourLoops (DBLG1)"
-VERSION = "3.8.1"
-REPO = "https://github.com/bryce2071/peBs-yourloops-getter"
+VERSION = "3.8.2"
+REPO = "https://github.com/bryce2071/peBs-ha-yourloops-live-importer"
 
 # Werte aus der öffentlichen Konfiguration der Web-App (app.your-loops.com/config.*.js)
 KONF = {
