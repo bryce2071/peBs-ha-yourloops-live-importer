@@ -109,7 +109,7 @@ nachgeladen (je Woche ein Abruf, rund eine Minute für drei Monate).
 | `yourloops.reservoir` | `fuellstand` (Wert von der Pumpe, IE) oder `fuellmenge` (beim Wechsel, IE) eintragen, optional `zeit` wie `2026-11-25 06:59`. |
 | `yourloops.anmelden` | Neu anmelden (hebt eine Sperre auf, schickt ggf. eine Code-Mail). |
 | `yourloops.code` | Code aus der E-Mail eingeben. |
-| `yourloops.daten` | Gibt die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme, Wechsel …) als Antwort zurück, ohne neuen Abruf. `stunden` (Standard 30, Glukose reicht 50 Stunden zurück), `arten` z. B. `[cbg, bolus, mahlzeit]`. Nutzt z. B. [peBs Diabetes-Live-Auswertung](https://github.com/bryce2071/peBs-diabetes-live-auswertung). |
+| `yourloops.daten` | Gibt die gespeicherten Einträge (Glukose, Boli, Mahlzeiten, Extra-KH, Basal, Alarme, Wechsel …) als Antwort zurück, ohne neuen Abruf. `stunden` (Standard 30, Glukose reicht 50 Stunden zurück), `arten` z. B. `[cbg, bolus, mahlzeit]`. Nutzt z. B. [peBs Diabetes-Live-Auswertung](https://github.com/bryce2071/peBs-ha-diabetes-live-auswertung). |
 | `yourloops.meldungen` | Gibt alle gesammelten Meldungen und Wechsel seit Datenbeginn zurück (`tage: 90` begrenzt den Zeitraum); Grundlage der Karte. |
 | `yourloops.vergleich` | Zwei Zeiträume vergleichen: `aktion: starten` mit `a_von`, `a_bis`, `b_von`, `b_bis`, dazu auf Wunsch `a_name`, `b_name`, `name`, `stunden`, `wochentage` (0 = Montag), `ohne`, `neu_laden`. `stand` zeigt die gespeicherten Auswertungen, `loeschen` und `zurueckholen` brauchen die `id`. |
 
