@@ -109,6 +109,10 @@ Tests: `python -m pytest -q tests`.
 - **Wunsch des Nutzers (29.12.2026):** Batteriestand bei „Geräte und Profil“; nach dem Wechsel stand der Hinweis „leer“ weiter da.
 - **Grenze:** YourLoops liefert nur 51001 „leer“. Deshalb trägt der Nutzer den Wechsel ein (Dienst `yourloops.batterie`, Ablage
   `batterie.json` = `{wechsel: [Zeiten]}`); ein Eintrag weniger als 12 Stunden neben einem anderen berichtigt diesen.
+- **Nachgeprüft am 29.12.2026** (Nutzer: „das muss in YourLoops hinterlegt sein“) mit `yourloops.abrufen` und `felder_tage: 4`: 22 Datenarten,
+  kein Feld zu Batterie, Füllstand oder Füllmenge. `reservoirChanges` enthält nur den Zeitpunkt, `pumpSettings.payload.pump` nur Hersteller,
+  Modell, Firmware; eine Menge steht nur bei `primes` (Schlauch befüllen). Nennt der Nutzer eine Stelle in YourLoops, die mehr zeigt, dort suchen.
+  Die Diagnose verdeckt Kennungen nur nach Feldnamen: Werte in `history.devices` (z. B. IMEI) kommen im Klartext, nicht weitergeben.
 - **Schätzung** (`batterie.stand`, alle 5 Minuten): Zeit seit dem Wechsel gegen den Median der letzten 5 Laufzeiten (3–120 Tage). Ohne
   Eintrag gilt 12 Stunden nach der Meldung der Wechsel als angenommen (`wechsel_angenommen`). Immer „geschätzt“ nennen, bewusst
   ohne `device_class: battery`, damit kein Batterie-Alarm auf eine Schätzung reagiert.
