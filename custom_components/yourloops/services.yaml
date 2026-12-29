@@ -9,6 +9,14 @@ abrufen:
     rueckblick_neu:
       selector:
         boolean:
+    felder_tage:
+      example: 4
+      selector:
+        number:
+          min: 1
+          max: 7
+          mode: box
+          unit_of_measurement: d
 
 reservoir:
   fields:

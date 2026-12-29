@@ -98,6 +98,10 @@
         "rueckblick_neu": {
           "name": "Tageswerte neu",
           "description": "Alle Tageswerte seit Datenbeginn neu laden und berechnen (dauert 1–2 Minuten)."
+        },
+        "felder_tage": {
+          "name": "Felder zeigen (Diagnose)",
+          "description": "Statt abzurufen nur zeigen, welche Datenarten und Felder YourLoops für so viele Tage liefert. Speichert nichts."
         }
       }
     },

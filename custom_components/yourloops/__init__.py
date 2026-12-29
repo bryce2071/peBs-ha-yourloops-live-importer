@@ -40,6 +40,7 @@ SCHEMAS = {
             vol.Optional("probelauf", default=False): cv.boolean,
             vol.Optional("token_erneuern", default=False): cv.boolean,
             vol.Optional("rueckblick_neu", default=False): cv.boolean,
+            vol.Optional("felder_tage"): vol.All(vol.Coerce(int), vol.Range(min=1, max=7)),
         }
     ),
     "reservoir": vol.Schema(

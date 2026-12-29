@@ -36,6 +36,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
 | Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
 | Pumpenbatterie: Wechsel eintragen, Stand schätzen | `batterie.py`, `kern.py`, `www/daten-karte.js` | `stand`, `eintragen`, `_dienst_batterie`, Karte `_batterie`, `_batSpeichern` |
+| Diagnose: welche Felder liefert YourLoops | `diagnose.py`, `kern.py` | `felder`, `_felder` (Dienst `yourloops.abrufen` mit `felder_tage`) |
 | Glukose gilt höchstens … Minuten | `kern.py`, `sensor.py`, `number.py` | `glukose_gueltig_setzen`, `_rest_s`, Karte `_frist` |
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |

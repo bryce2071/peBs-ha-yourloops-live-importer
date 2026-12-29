@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import archiv, batterie, logik, loop_alarm, netz, speicher, vergleich
+from . import archiv, batterie, diagnose, logik, loop_alarm, netz, speicher, vergleich
 from .beschreibung import PARAMETER, SENSOREN
 from .const import (
     AKTION_CODE,
@@ -1305,6 +1305,7 @@ class YourLoopsKern:
                 probelauf=bool(daten.get("probelauf")),
                 token_erneuern=bool(daten.get("token_erneuern")),
                 rueckblick_neu=bool(daten.get("rueckblick_neu")),
+                felder_tage=int(daten.get("felder_tage") or 0),
             )
         if name == "reservoir":
             return await self.reservoir_eintragen(
@@ -1477,8 +1478,36 @@ class YourLoopsKern:
             if lauf["phase"] == "laeuft":  # abgebrochen, z. B. beim Beenden
                 lauf.update(phase="fehler", text="Die Auswertung wurde abgebrochen.")
 
-    async def _dienst_abrufen(self, probelauf: bool, token_erneuern: bool, rueckblick_neu: bool) -> dict[str, Any]:
+    async def _felder(self, tage: int) -> dict[str, Any]:
+        """Diagnose: Datenarten und Feldnamen der letzten Tage, wie YourLoops sie liefert. Speichert nichts."""
+        async with self._abruf_sperre:
+            s = await self._sitzung(True)
+            if s["ergebnis"] != "ok":
+                return {"ergebnis": s["ergebnis"], "text": s.get("text")}
+            pid = (await self._zustand()).get("patient_id")
+            if not pid:
+                return {"ergebnis": "fehler", "text": "Erst einmal normal abrufen"}
+            jetzt = dt_util.utcnow()
+            d = await self._api(
+                s,
+                "/data/v2/all/" + pid,
+                {
+                    "startDate": _iso_utc(jetzt - datetime.timedelta(days=tage)),
+                    "endDate": _iso_utc(jetzt + datetime.timedelta(minutes=5)),
+                    "bgUnits": "mg/dL",
+                    "withPumpSettings": "true",
+                },
+            )
+        if d["status"] != 200:
+            return {"ergebnis": "fehler", "status": d["status"]}
+        return {"ergebnis": "felder", "tage": tage, "arten": await self.hass.async_add_executor_job(diagnose.felder, d.get("daten"))}
+
+    async def _dienst_abrufen(
+        self, probelauf: bool, token_erneuern: bool, rueckblick_neu: bool, felder_tage: int = 0
+    ) -> dict[str, Any]:
         """Jetzt Daten von YourLoops holen (sonst alle 5 Minuten)."""
+        if felder_tage:
+            return await self._felder(felder_tage)
         if token_erneuern:
             async with self._token_sperre:
                 tok = await self._json("token.json", {})

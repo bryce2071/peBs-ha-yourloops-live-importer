@@ -63,3 +63,16 @@ async def test_dienst_und_sensor(hass, netz_attrappe) -> None:
     assert len(datei_lesen(hass, "batterie.json")["wechsel"]) == 1
     assert (await dienst(hass, "batterie", aktion="zuruecknehmen"))["ok"]
     assert kern.werte["pumpenbatterie"]["attr"]["leer"] is True
+
+
+async def test_felder_diagnose(hass, netz_attrappe) -> None:
+    from custom_components.yourloops import diagnose
+
+    datei_schreiben(hass, "token.json", token())
+    await einrichten(hass)
+    await hass.spaeter_ausloesen()
+    r = await dienst(hass, "abrufen", felder_tage=2)
+    assert r["ergebnis"] == "felder" and r["arten"]["cbg"]["anzahl"] > 0 and "value" in r["arten"]["cbg"]["felder"]
+    d = diagnose.felder({"x": [{"id": "geheim", "pump": {"serialNumber": "123", "name": "P"}, "liste": [{"name": "A"}, {"name": "B"}]}]})
+    assert d["x"]["felder"] == {"id": "…", "pump.serialNumber": "…", "pump.name": "P", "liste[].name": "A"}
+    assert d["x"]["werte"]["liste[].name"] == ["A", "B"]

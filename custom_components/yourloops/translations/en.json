@@ -98,6 +98,10 @@
         "rueckblick_neu": {
           "name": "Recalculate daily values",
           "description": "Reload and recalculate all daily values since the start of the data (takes 1–2 minutes)."
+        },
+        "felder_tage": {
+          "name": "Show fields (diagnostics)",
+          "description": "Instead of fetching, only show which data types and fields YourLoops delivers for this many days. Stores nothing."
         }
       }
     },
