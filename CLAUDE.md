@@ -112,6 +112,9 @@ Tests: `python -m pytest -q tests`.
 - **Nachgeprüft am 29.12.2026** (Nutzer: „das muss in YourLoops hinterlegt sein“) mit `yourloops.abrufen` und `felder_tage: 4`: 22 Datenarten,
   kein Feld zu Batterie, Füllstand oder Füllmenge. `reservoirChanges` enthält nur den Zeitpunkt, `pumpSettings.payload.pump` nur Hersteller,
   Modell, Firmware; eine Menge steht nur bei `primes` (Schlauch befüllen). Nennt der Nutzer eine Stelle in YourLoops, die mehr zeigt, dort suchen.
+  Vom Nutzer am selben Tag bestätigt: Die YourLoops-Webseite zeigt weder Füllstand noch Batterie. Das Handset zeigt beides
+  (Systemstatus → Insulinpumpe → „Mehr…“: „Insulinfüllstand“, „Batterieladestand“), holt es per Bluetooth von der Pumpe und lädt es
+  nicht hoch. Vergleich 29.12.2026, 18:13 Uhr: Handset 71 U, Schätzung 70,5 IE. 11 der 22 Datenarten waren in den 4 Tagen leer.
   Die Diagnose verdeckt Kennungen nur nach Feldnamen: Werte in `history.devices` (z. B. IMEI) kommen im Klartext, nicht weitergeben.
 - **Schätzung** (`batterie.stand`, alle 5 Minuten): Zeit seit dem Wechsel gegen den Median der letzten 5 Laufzeiten (3–120 Tage). Ohne
   Eintrag gilt 12 Stunden nach der Meldung der Wechsel als angenommen (`wechsel_angenommen`). Immer „geschätzt“ nennen, bewusst
