@@ -73,6 +73,12 @@ SCHEMAS = {
             vol.Optional("warten", default=True): cv.boolean,
         }
     ),
+    "batterie": vol.Schema(
+        {
+            vol.Optional("aktion", default="gewechselt"): vol.In(["gewechselt", "zuruecknehmen"]),
+            vol.Optional("zeit"): cv.string,
+        }
+    ),
     "loop_alarm": vol.Schema(
         {
             vol.Optional("aktion", default="stand"): vol.In(["stand", "setzen", "test", "ruhe", "spaeter", "weiter"]),

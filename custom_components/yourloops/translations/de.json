@@ -268,6 +268,20 @@
           "description": "Beim Test die laute Stufe schicken."
         }
       }
+    },
+    "batterie": {
+      "name": "Pumpenbatterie gewechselt",
+      "description": "Trägt ein, dass die Batterie der Pumpe gewechselt wurde. YourLoops meldet das nicht; daraus wird der Stand geschätzt.",
+      "fields": {
+        "aktion": {
+          "name": "Aktion",
+          "description": "gewechselt = Wechsel eintragen, zuruecknehmen = den letzten Eintrag wieder entfernen."
+        },
+        "zeit": {
+          "name": "Zeitpunkt",
+          "description": "Wann gewechselt wurde, z. B. 2026-11-25 06:59 (ohne Angabe: jetzt)."
+        }
+      }
     }
   }
 }

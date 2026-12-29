@@ -35,6 +35,7 @@ zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick un
 | Loop-Alarm: Bedienung in der Karte | `www/daten-karte.js` | `_loopalarm`, `_laKlick`, `LA` |
 | Entitäten: Namen, Einheiten, Symbole | `beschreibung.py` | `SENSOREN` |
 | Entitäten: Werte | `entitaet.py`, `sensor.py`, `binary_sensor.py`, `number.py` | `YourLoopsEntitaet`, `YourLoopsSensor`, `StatusSensor`, `YourLoopsZahl` |
+| Pumpenbatterie: Wechsel eintragen, Stand schätzen | `batterie.py`, `kern.py`, `www/daten-karte.js` | `stand`, `eintragen`, `_dienst_batterie`, Karte `_batterie`, `_batSpeichern` |
 | Glukose gilt höchstens … Minuten | `kern.py`, `sensor.py`, `number.py` | `glukose_gueltig_setzen`, `_rest_s`, Karte `_frist` |
 | Dateien | `speicher.py` | `json_schreiben`, `ereignisse_mischen` |
 | Einrichtung | `config_flow.py` | `async_step_anmelden`, `async_step_code` |
@@ -101,6 +102,17 @@ Tests: `python -m pytest -q tests`.
   bei der letzten Messung.
 - **Außerhalb des Repos:** Die Sensoren `sensor.pitsbz_…` (packages/diabetes.yaml) lesen dieselbe Zahl. Den Alarm „Kein Blutzuckerwert“ mit
   Grund macht der „peBs Zugangs-Alarm“ (Schlüssel `blutzucker`), Beschreibung in `www/peBs-zugaenge/README.md` in Home Assistant.
+
+## Pumpenbatterie (seit 3.13.0)
+
+- **Wunsch des Nutzers (29.12.2026):** Batteriestand bei „Geräte und Profil“; nach dem Wechsel stand der Hinweis „leer“ weiter da.
+- **Grenze:** YourLoops liefert nur 51001 „leer“. Deshalb trägt der Nutzer den Wechsel ein (Dienst `yourloops.batterie`, Ablage
+  `batterie.json` = `{wechsel: [Zeiten]}`); ein Eintrag weniger als 12 Stunden neben einem anderen berichtigt diesen.
+- **Schätzung** (`batterie.stand`, alle 5 Minuten): Zeit seit dem Wechsel gegen den Median der letzten 5 Laufzeiten (3–120 Tage). Ohne
+  Eintrag gilt 12 Stunden nach der Meldung der Wechsel als angenommen (`wechsel_angenommen`). Immer „geschätzt“ nennen, bewusst
+  ohne `device_class: battery`, damit kein Batterie-Alarm auf eine Schätzung reagiert.
+- **Außerhalb des Repos:** Die Hinweiskarte „…: Pumpenbatterie leer“ auf der Startseite verschwindet, wenn das Attribut `leer` von
+  `sensor.yourloops_pumpenbatterie` `false` ist, und hat selbst einen Knopf „Gewechselt“. Tests: `tests/test_batterie.py`.
 
 ## Vergleich zweier Zeiträume (seit 3.6.0)
 

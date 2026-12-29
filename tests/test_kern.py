@@ -24,9 +24,9 @@ from custom_components.yourloops.beschreibung import SENSOREN
 async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrappe) -> None:
     datei_schreiben(hass, "token.json", token())
     await einrichten(hass)
-    # 79 feste Entitäten (78 davon mit den IDs des früheren MQTT-Geräts; Parameter kommen mit den Einstellungen)
+    # 80 feste Entitäten (78 davon mit den IDs des früheren MQTT-Geräts; Parameter kommen mit den Einstellungen)
     assert {eid for _p, eid, _b in SENSOREN.values()} <= set(hass.entitaeten)
-    assert len(hass.entitaeten) == 79
+    assert len(hass.entitaeten) == 80
     assert zustand(hass, "sensor.yourloops_glukose").state == "unavailable"  # noch keine Werte
 
     assert await hass.spaeter_ausloesen() >= 1  # Abruf 30 s nach dem Start (dazu der Ablauf der Glukose)
@@ -55,7 +55,7 @@ async def test_erster_abruf_sensoren_nightscout_und_tageswerte(hass, netz_attrap
     assert ziel.attributes["unit_of_measurement"] == "mg/dL"
     assert zustand(hass, "sensor.yourloops_einstellung_gewicht").attributes["device_class"] == "weight"
     assert zustand(hass, "sensor.yourloops_einstellung_insulintyp").state == "2"
-    assert len(hass.entitaeten) == 82
+    assert len(hass.entitaeten) == 83
     # Gerät mit der DBLG1-Software
     geraet = hass.geraete._suchen({("yourloops", "yourloops_dblg1")})
     assert geraet is not None and geraet.sw_version == "9.9.9.9"

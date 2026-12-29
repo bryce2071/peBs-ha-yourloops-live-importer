@@ -37,6 +37,9 @@ to Nightscout. For display and analysis only – not a medical device. German us
   abgegeben wurde (Basal, Boli, Befüllen) – dazu „reicht bis“ als Prognose. Zwei Eingabefelder:
   `number.yourloops_reservoir_korrigieren` (zeigt die Schätzung; eintippen = Wert, den die Pumpe gerade zeigt) und
   `number.yourloops_reservoir_fuellmenge` (Füllmenge beim Wechsel, gilt auch für die nächsten Reservoirs).
+- **Pumpenbatterie (ab 3.13.0):** YourLoops meldet nur „leer“. Den Wechsel trägt man in der Karte oder mit dem Dienst
+  `yourloops.batterie` ein; `sensor.yourloops_pumpenbatterie` schätzt daraus und aus der üblichen Laufzeit den Stand in
+  Prozent (keine Messung, es gilt die Anzeige der Pumpe). Attribute: `leer`, `gewechselt`, `leer_etwa`, `haelt_tage`.
 - **Langzeitstatistik** `yourloops:<name>` mit einem Wert je Tag seit Datenbeginn (Zeit in Bereichen, Ø Glukose,
   SD, CV, Sensornutzung, Loop-Anteil, Insulin, Basal, Bolus, KH, Alarme …) – im Statistik-Diagramm mit Zeitraum
   Tag/Woche/Monat nutzbar.

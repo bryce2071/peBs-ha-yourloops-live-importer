@@ -44,6 +44,8 @@
   };
   HILFE.einstellungen = ["<b>Neu in 3.10 – Reservoir, Therapie-Einstellungen und Geräte als Kacheln.</b> Antippen einer Kachel öffnet den Verlauf des Werts.",
     "<b>Pumpe zeigt gerade:</b> Den Füllstand von der Pumpe ablesen, eintragen und „Speichern“ antippen. Ab da rechnet die Schätzung mit diesem Wert weiter. <b>Füllmenge beim Wechsel</b> ist die Menge, mit der das laufende Reservoir gefüllt wurde; sie gilt auch für die nächsten Reservoirs. Beides ändert nur die Schätzung hier, nichts an der Pumpe. Das ✕ leert das Feld; bleibt es leer, steht danach wieder der bisherige Wert dort.",
+    "<b>Neu in 3.13 – Pumpenbatterie:</b> YourLoops überträgt keinen Ladestand und keinen Wechsel, nur „Pumpenbatterie leer“. Nach dem Wechsel <b>„Batterie gewechselt“</b> antippen, dann verschwindet auch der Hinweis auf der Startseite. Vergessen? Unter „Anderer Zeitpunkt“ nachtragen oder berichtigen; „Rückgängig“ gibt es einen Tag lang.",
+    "<b>Der Stand der Batterie ist geschätzt</b>, nicht gemessen: Zeit seit dem Wechsel, verglichen mit der üblichen Laufzeit deiner letzten Batterien. Eine schwache Batterie kann früher leer sein – es gilt immer die Anzeige der Pumpe. Ohne Eintrag wird 12 Stunden nach der Meldung angenommen, dass gewechselt wurde.",
     "<b>Abgegeben seit dem Wechsel:</b> Basal, Bolus und das Insulin zum Befüllen von Schlauch und Katheter.",
     "<b>Therapie-Einstellungen</b> kommen aus dem DBLG1 und lassen sich nur dort ändern. Bei der Aggressivität ist der Strich in der Mitte 100 %. „vorher“ zeigt den letzten anderen Wert und wann er geändert wurde."];
   HILFE.loopalarm = ["<b>Neu in 3.8 – Loop-Alarm:</b> Läuft der Loop nicht mehr, kommt nach der eingestellten Zeit eine Nachricht aufs Handy. Darin läuft eine Uhr mit, wie lange er schon steht.",
@@ -131,6 +133,7 @@
   .klein{font-size:12px;color:var(--t2)}
   /* Einstellungen */
   .gruppe{display:grid;gap:12px}.gruppe>h3{margin:8px 4px 0;font-size:18px;--mdc-icon-size:24px}.gruppe .breit{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .bat{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:center}.bat input{max-width:100%}
   .mitte{position:relative}.mitte::after{content:"";position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--primary-text-color);opacity:.6}
   .grenzen{position:relative;height:14px;border-radius:7px;margin:34px 0 5px;background:linear-gradient(90deg,var(--rot) 0 var(--u),var(--gruen) var(--u) var(--o),var(--orange) var(--o))}
   .grenzen b{position:absolute;bottom:100%;transform:translateX(-50%);padding-bottom:4px;font-size:13px;color:var(--gruen);white-space:nowrap}.grenzen i{position:absolute;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--fl);border:5px solid var(--gruen);box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -452,7 +455,7 @@
       super();
       this.attachShadow({ mode: "open" });
       this._offen = new Set();
-      this._res = { fuellstand: { wert: null }, fuellmenge: { wert: null } }; // Eingaben zum Reservoir, solange nicht gespeichert
+      this._res = { fuellstand: { wert: null }, fuellmenge: { wert: null }, batterie: { wert: null } }; // Eingaben zum Reservoir, solange nicht gespeichert
       PebsAktualisieren.anbinden(this.shadowRoot);
       const w = this.shadowRoot;
       const zeig = (ev) => {
@@ -465,6 +468,9 @@
         const la = ev.target.closest?.("[data-la]");
         if (la) return this._laKlick(la);
         const res = ev.target.closest?.("[data-res]"), weg = ev.target.closest?.("[data-res-x]");
+        const bat = ev.target.closest?.("[data-bat]");
+        if (bat) return this._batSpeichern(bat.dataset.bat);
+        if (ev.target.dataset?.feld) return; // Tippen ins Feld öffnet keinen Verlauf
         if (res) return this._resSpeichern(res.dataset.res);
         if (weg) { const f = w.getElementById(`res-${weg.dataset.resX}`); f.value = ""; this._res[weg.dataset.resX].wert = ""; f.focus({ preventScroll: true }); return; }
         if (k && this._h) PebsAktualisieren.anbinden(w).aktualisieren(k, () => this._abrufen());
@@ -472,7 +478,7 @@
       });
       w.addEventListener("input", (ev) => { const k = ev.target.dataset?.feld; if (k) this._res[k].wert = ev.target.value; });
       w.addEventListener("focusout", (ev) => { const k = ev.target.dataset?.feld; if (k && ev.target.value.trim() === "" && !ev.relatedTarget?.dataset?.res) { this._res[k].wert = null; this._res[k].sp = null; setTimeout(() => this._zeichnen(true), 200); } });
-      w.addEventListener("keydown", (ev) => { const k = ev.target.dataset?.feld; if (k && ev.key === "Enter") { ev.preventDefault(); this._resSpeichern(k); return; } if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
+      w.addEventListener("keydown", (ev) => { const k = ev.target.dataset?.feld; if (k && ev.key === "Enter") { ev.preventDefault(); if (k === "batterie") this._batSpeichern("zeit"); else this._resSpeichern(k); return; } if ((ev.key === "Enter" || ev.key === " ") && ev.target.dataset?.e) { ev.preventDefault(); zeig(ev); } });
       for (const art of ["pointermove", "pointerdown"]) w.addEventListener(art, (ev) => this._zeiger(ev));
       w.addEventListener("pointerout", (ev) => { if (ev.pointerType === "mouse" && this._zEl && !this._zEl.contains(ev.relatedTarget)) this._zeigerWeg(); });
       w.addEventListener("toggle", (ev) => { const d = ev.target.dataset?.d; if (d) this._offen[ev.target.open ? "add" : "delete"](d); }, true);
@@ -878,6 +884,33 @@
         r.wert = null; melden(`Gespeichert ✓ ${erg.text || ""}`, "", true);
       } catch (err) { r.laeuft = false; melden(`Nicht gespeichert: ${err?.message || err}`, "schlecht"); }
     }
+    // ---------------------------------------------------------------- Pumpenbatterie (ab 3.13.0)
+    async _batSpeichern(was) {
+      const r = this._res.batterie;
+      if (r.laeuft) return;
+      const melden = (t, art, weg) => { clearTimeout(r.uhr); r.sp = [t, art]; this._zeichnen(true); if (weg) r.uhr = setTimeout(() => { r.sp = null; this._zeichnen(); }, 8000); };
+      if (was === "zeit" && !r.wert) return melden("Bitte Tag und Uhrzeit wählen", "schlecht");
+      r.laeuft = true; melden("Wird gespeichert …", "warte");
+      try {
+        const erg = (await this._h.callService("yourloops", "batterie", was === "weg" ? { aktion: "zuruecknehmen" } : was === "zeit" ? { zeit: r.wert } : {}, undefined, false, true))?.response || {};
+        r.laeuft = false;
+        if (!erg.ok) return melden(`Nicht gespeichert: ${erg.text || "keine Antwort"}`, "schlecht");
+        r.wert = null; this._offen.delete("bat"); melden(`Gespeichert ✓ ${erg.text || ""}`, "", true);
+      } catch (err) { r.laeuft = false; melden(`Nicht gespeichert: ${err?.message || err}`, "schlecht"); }
+    }
+    _batterie() {
+      const id = P + "pumpenbatterie", o = this._res.batterie, a = (n) => this._a(id, n), v = this._v(id), leer = a("leer") === true, gew = a("gewechselt"), ende = a("leer_etwa"), tage = a("haelt_tage"), wenig = da(v) && Number(v) <= 15;
+      const f = leer ? "rot" : !da(v) ? "grau" : wenig ? "orange" : "gruen", i = leer ? "mdi:battery-alert-variant-outline" : !da(v) ? "mdi:battery-unknown" : Number(v) >= 95 ? "mdi:battery" : `mdi:battery-${Math.max(1, Math.round(Number(v) / 10))}0`;
+      const seit = gew ? (a("wechsel_angenommen") ? `vermutlich gewechselt ${this._tag(gew, true)}` : `gewechselt ${this._zeitpunkt(gew)}`) : "Wechsel nicht bekannt";
+      const knopf = (was, text, sym) => `<button type="button" class="kn" data-bat="${was}"${o.laeuft ? " disabled" : ""}>${icon(sym)}${text}</button>`;
+      return `<div class="k bat f-${f}${leer ? " warn" : ""}"><div><div class="n" data-e="${id}" role="button" tabindex="0"><i>${icon(i)}</i><span>Pumpenbatterie</span></div>
+        <div class="w">${leer ? "Leer gemeldet" : da(v) ? `etwa ${zahl(v)} <small>% · geschätzt</small>` : "–"}</div>
+        <div class="z">${leer ? `Meldung ${this._zeitpunkt(a("leer_gemeldet"))}. Schon gewechselt? Dann „Batterie gewechselt“ antippen.` : esc(seit)}</div>
+        ${!leer && ende ? this._bar(Number(v), new Date(ende) > Date.now() ? `leer etwa ${this._tag(ende)}` : "bald fällig", tage ? `hält meist ${zahl(tage)} Tage` : "") : ""}</div>
+        <div><div class="kns">${knopf("jetzt", "Batterie gewechselt", "mdi:battery-sync")}${gew && !a("wechsel_angenommen") && Date.now() - new Date(gew) < TAGMS ? knopf("weg", "Rückgängig", "mdi:undo") : ""}</div>
+        ${o.sp ? `<div class="sp ${o.sp[1]}" role="status" style="margin-top:6px">${esc(o.sp[0])}</div>` : ""}
+        <details data-d="bat"${this._offen.has("bat") ? " open" : ""}><summary>${icon("mdi:clock-edit-outline")}Anderer Zeitpunkt</summary><div class="kns"><input class="kn" id="res-batterie" data-feld="batterie" type="datetime-local" aria-label="Zeitpunkt des Batteriewechsels" value="${esc(o.wert ?? "")}">${knopf("zeit", "Speichern", "mdi:content-save-outline")}</div></details></div></div>`;
+    }
     _einstellungen() {
       const E = P + "einstellung_", r = P + "reservoir_fuellstand", leer = this._v(P + "reservoir_leer"), std = this._a(r, "reicht_noch_stunden"), pr = this._a(r, "prozent"), a = (n) => this._a(r, n);
       const gruppe = (i, n, x) => `<div class="gruppe"><h3>${icon(i)}${n}</h3>${x}</div>`;
@@ -905,7 +938,7 @@
         + this._kachel({ e: E + "insulintyp", f: "rot", i: "mdi:bottle-tonic-plus-outline", n: "Insulintyp", w: this._v(E + "insulintyp") ?? "–", t: "Code im DBLG1" }) + "</div>";
 
       const pu = P + "pumpe", cg = P + "cgm", so = P + "software", se = P + "daten_seit", st = P + "status", ok = this._v(st) === "ok", tage = Math.floor((Date.now() - new Date(this._v(se) || "")) / TAGMS);
-      const geraete = `<div class="raster jetztk kurz">`
+      const geraete = this._batterie() + `<div class="raster jetztk kurz">`
         + this._kachel({ e: pu, f: "blau", i: "mdi:cellphone-information", n: "Pumpe", w: this._v(pu) ?? "–", x: this._chips([this._a(pu, "firmware") && ["mdi:chip", `Firmware ${this._a(pu, "firmware")}`]]) })
         + this._kachel({ e: cg, f: "tuerkis", i: "mdi:access-point", n: "CGM", w: this._v(cg) ?? "–", x: this._chips([this._a(cg, "transmitter_id") && ["mdi:radio-tower", `Transmitter ${this._a(cg, "transmitter_id")}`]]) })
         + this._kachel({ e: so, f: "lila", i: "mdi:cellphone-cog", n: "DBLG1-Software", w: this._v(so) ?? "–" })

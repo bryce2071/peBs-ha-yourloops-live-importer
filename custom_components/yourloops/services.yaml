@@ -156,6 +156,20 @@ vergleich:
       selector:
         text:
 
+batterie:
+  fields:
+    aktion:
+      default: gewechselt
+      selector:
+        select:
+          options:
+            - gewechselt
+            - zuruecknehmen
+    zeit:
+      example: "2026-11-25 06:59"
+      selector:
+        text:
+
 loop_alarm:
   fields:
     aktion:

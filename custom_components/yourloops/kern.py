@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from . import archiv, logik, loop_alarm, netz, speicher, vergleich
+from . import archiv, batterie, logik, loop_alarm, netz, speicher, vergleich
 from .beschreibung import PARAMETER, SENSOREN
 from .const import (
     AKTION_CODE,
@@ -154,6 +154,7 @@ class YourLoopsKern:
         self._reservoir_sperre = asyncio.Lock()
         self._archiv: dict[str, Any] | None = None
         self._archiv_sperre = asyncio.Lock()
+        self._batterie_sperre = asyncio.Lock()
         self._vergleich_sperre = asyncio.Lock()
         self._vergleich_lauf: dict[str, Any] | None = None  # Stand der laufenden bzw. letzten Auswertung
         self._loop_alarm: dict[str, Any] | None = None  # {"einst": …, "lauf": …} aus loop_alarm.json
@@ -1095,6 +1096,7 @@ class YourLoopsKern:
                 },
             )
         )
+        await self._batterie_sensor()
 
     @callback
     def _lz_import(self, metriken: list[dict[str, Any]]) -> int:
@@ -1273,6 +1275,28 @@ class YourLoopsKern:
             self._sensoren_setzen(erg.get("sensoren") or {}, immer=EINGABEFELDER)
             return {k: v for k, v in erg.items() if k not in ("sensoren", "reservoir")}
 
+    # ------------------------------------------------------------------ Pumpenbatterie
+
+    async def _batterie_sensor(self) -> None:
+        """Geschätzter Stand der Pumpenbatterie aus den Leer-Meldungen im Archiv und den eingetragenen Wechseln."""
+        if self._archiv is None:
+            await self._archivieren({})
+        ablage = await self._json("batterie.json", {})
+        self._sensoren_setzen({"pumpenbatterie": batterie.stand(self._archiv or {}, ablage, dt_util.utcnow())})
+
+    async def _dienst_batterie(self, daten: dict[str, Any]) -> dict[str, Any]:
+        """Batteriewechsel eintragen (auch nachträglich) oder den letzten Eintrag zurücknehmen → batterie.json."""
+        async with self._batterie_sperre:
+            ablage = await self._json("batterie.json", {})
+            if daten.get("aktion") == "zuruecknehmen":
+                erg = batterie.zuruecknehmen(ablage)
+            else:
+                erg = batterie.eintragen(ablage, daten.get("zeit"), dt_util.utcnow(), dt_util.now().tzinfo)
+            if erg["ok"]:
+                await self._json_schreiben("batterie.json", erg["ablage"])
+            await self._batterie_sensor()
+        return {"ok": erg["ok"], "text": erg["text"]}
+
     # ------------------------------------------------------------------ Dienste
 
     async def async_dienst(self, name: str, daten: dict[str, Any]) -> dict[str, Any]:
@@ -1296,6 +1320,8 @@ class YourLoopsKern:
             return await self._dienst_meldungen(daten.get("tage", 0))
         if name == "vergleich":
             return await self._dienst_vergleich(daten)
+        if name == "batterie":
+            return await self._dienst_batterie(daten)
         if name == "loop_alarm":
             return await self._dienst_loop_alarm(daten)
         return {"ergebnis": "fehler", "text": "unbekannter Dienst"}

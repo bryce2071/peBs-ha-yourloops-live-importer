@@ -83,7 +83,7 @@ def test_versionen_gleich() -> None:
 
 def test_entitaeten_wie_frueher() -> None:
     """Gleiche Entitäts-IDs wie das frühere MQTT-Gerät (Dashboards und Statistik hängen daran)."""
-    assert len(SENSOREN) == 79 and len(PARAMETER) == 21
+    assert len(SENSOREN) == 80 and len(PARAMETER) == 21
     for key, (plattform, entity_id, beschreibung) in SENSOREN.items():
         assert plattform in ("sensor", "binary_sensor", "number"), key
         assert entity_id.startswith(plattform + ".yourloops_"), key

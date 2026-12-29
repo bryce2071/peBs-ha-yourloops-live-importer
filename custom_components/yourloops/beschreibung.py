@@ -104,6 +104,8 @@ SENSOREN = {
     "transmitter_ende": ("sensor", "sensor.yourloops_transmitter_ende",
                          _cfg("Transmitter Ende", "mdi:access-point", dc="timestamp", kat="diagnostic")),
     "pumpe": ("sensor", "sensor.yourloops_pumpe", _cfg("Pumpe", "mdi:cellphone-information", kat="diagnostic")),
+    "pumpenbatterie": ("sensor", "sensor.yourloops_pumpenbatterie",
+                       _cfg("Pumpenbatterie (geschätzt)", "mdi:battery", "%", kat="diagnostic")),
     "cgm": ("sensor", "sensor.yourloops_cgm", _cfg("CGM", "mdi:access-point", kat="diagnostic")),
     "software": ("sensor", "sensor.yourloops_software", _cfg("DBLG1-Software", "mdi:cellphone-cog", kat="diagnostic")),
     "sicherheitsbasal": ("sensor", "sensor.yourloops_sicherheitsbasal",
