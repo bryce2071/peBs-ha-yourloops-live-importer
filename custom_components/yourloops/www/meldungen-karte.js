@@ -27,7 +27,7 @@
     color:var(--primary-text-color);-webkit-user-select:text;user-select:text}
   :host([dunkel]){--s1:#338ced;--s2:#e76624;--s3:#00a888}
   *{box-sizing:border-box}
-  .alles{max-width:1500px;margin:0 auto;padding:12px;display:grid;gap:14px;overflow-anchor:none}
+  .alles{padding:12px;display:grid;gap:14px;overflow-anchor:none}
   .kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
   h1{font-size:1.35rem;font-weight:500;margin:0;flex:1 1 220px} h2{font-size:1.05rem;font-weight:500;margin:0 0 8px}
   h3{font-size:.95rem;font-weight:500;margin:0 0 2px} .unter{color:var(--t2);font-size:.8rem;margin:0 0 6px}
@@ -398,6 +398,7 @@
           <table><thead><tr><th><button data-s="t"></button></th><th class="ar"><button data-s="g"></button></th><th><button data-s="titel"></button></th></tr></thead><tbody id="zeilen"></tbody></table>
           <div style="text-align:center;padding:12px"><button id="mehr" hidden>Mehr anzeigen</button></div></section>
         <details class="karte"><summary>Erklärung: Was zählt hier wie?</summary><ul class="hin">
+          <li><b>Volle Breite (neu in 3.14):</b> Die Karte nutzt immer die ganze Breite des Fensters – am Handy, am Tablet und am Rechner. Sie ist nicht mehr auf eine feste Breite begrenzt und steht nicht mehr schmal in der Mitte.</li>
           <li><b>Zuletzt aktualisiert (neu in 3.7):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.</li>
           <li><b>Bildansicht (neu in 3.4):</b> Unter „Zuletzt gewechselt“ zeigt der Balken, wie weit der übliche Abstand (Schnitt im Zeitraum) schon erreicht ist – orange heißt: länger als sonst. Beim Transmitter läuft er bis zum Ablaufdatum. Die kleinen Säulen bei Unterzucker und hohem Zucker zeigen die Tageszeit, die häufigste ist kräftig. Farben wie in den Diagrammen: Blau = Unterzucker, Orange = hoher Zucker, Grün = Gerät.</li>
           <li><b>Zeitraum:</b> Die Auswahl oben gilt für Zusammenfassung, Diagramme und Liste. „Zuletzt gewechselt“ zeigt immer den neuesten Stand, die Durchschnitte darin gelten für den Zeitraum.</li>

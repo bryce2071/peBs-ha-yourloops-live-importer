@@ -296,7 +296,7 @@
   :host{display:block;--a:#7a6bd0;--b:#1c8f86;--rand:var(--divider-color,#ddd);--t2:var(--secondary-text-color,#666);--fl:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color);-webkit-user-select:text;user-select:text}
   :host([dunkel]){--a:#a597f0;--b:#3fbcb1}
   *{box-sizing:border-box}[hidden]{display:none!important}
-  .alles{max-width:1200px;margin:0 auto;padding:12px;display:grid;gap:14px;overflow-anchor:none}
+  .alles{padding:12px;display:grid;gap:14px;overflow-anchor:none}
   h1{font-size:1.35rem;font-weight:500;margin:0;display:flex;gap:10px;align-items:center}h1 ha-icon{color:var(--primary-color)}
   h2{font-size:1.05rem;font-weight:500;margin:16px 0 8px;display:flex;gap:8px;align-items:center;--mdc-icon-size:21px}h2 ha-icon{color:var(--primary-color)}
   .hin{color:var(--t2);font-size:.88rem;line-height:1.5}ul.hin{margin:0;padding-left:20px}
@@ -381,6 +381,7 @@
         </div></details>
         <div id="fehl" class="karte in schlecht" hidden></div><div id="liste" style="display:grid;gap:14px"><div class="karte leer hin">Wird geladen …</div></div>
         <details class="karte"><summary>${icon("mdi:help-circle-outline")}<span class="t"><b>Erklärung: So funktioniert der Vergleich</b></span>${icon("mdi:chevron-down").replace("<ha-icon", '<ha-icon class="pf"')}</summary><div class="in"><ul class="hin">
+          <li><b>Volle Breite (neu in 3.14):</b> Die Karte nutzt immer die ganze Breite des Fensters – am Handy, am Tablet und am Rechner. Sie ist nicht mehr auf eine feste Breite begrenzt und steht nicht mehr schmal in der Mitte.</li>
           <li><b>Starten (neu in 3.6):</b> „Neue Auswertung“ aufklappen, Vorlage antippen oder Tage selbst wählen, dann „Auswertung starten“. Du kannst die Seite verlassen, die Rechnung läuft weiter.</li>
           <li><b>Vorlagen:</b> Sie füllen nur die Felder aus. Danach lässt sich alles noch ändern. „Seit DBLG1“ beginnt am ersten vollen Tag mit DBLG1-Zuckerwerten und endet gestern.</li>
           <li><b>Eingrenzen:</b> Uhrzeit und Wochentage gelten für beide Zeiträume. Nichts angetippt heißt: alles zählt. Ausgelassene Tage zählen gar nicht mit.</li>
