@@ -610,7 +610,76 @@
   .leer{text-align:center;padding:26px 14px}.gel{padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
   @media(prefers-reduced-motion:reduce){.bal i,.pf{transition:none}}`;
 
+  // ------------------------------------------------------------------ Felder im Karten-Editor (gleich in allen peBs-Karten)
+  // Macht alle Einstellungen einer Karte im Editor von Home Assistant als Felder änderbar, ohne Code. Karten geben
+  // PebsFelder.form([...]) in getConfigForm() zurück, Zeilen einer Entitäten-Karte PebsFelder.element([...]) in getConfigElement()
+  // (dort kennt Home Assistant getConfigForm nicht). Lange Listen immer ans Ende, Überschriften und Farben nach oben.
+  // Keine Listen in Listen: Home Assistant öffnet je Eintrag ein Fenster, ein zweites darin geht nicht zuverlässig.
+  class PebsFelder {
+    static feld(name, label, selector, hilfe = "", mehr = {}) { return { name, label, selector, hilfe, ...mehr }; }
+    static text(name, label, hilfe, mehr) { return PebsFelder.feld(name, label, { text: {} }, hilfe, mehr); }
+    static langtext(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiline: true } }, hilfe); }
+    static texte(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiple: true } }, hilfe); }
+    static zahl(name, label, min, max, einheit, hilfe, step = 1) {
+      return PebsFelder.feld(name, label, { number: { min, max, step, mode: "box", ...(einheit ? { unit_of_measurement: einheit } : {}) } }, hilfe);
+    }
+    static schalter(name, label, hilfe) { return PebsFelder.feld(name, label, { boolean: {} }, hilfe); }
+    static symbol(name, label) { return PebsFelder.feld(name, label, { icon: {} }); }
+    static entitaet(name, label, domain, hilfe, mehr) {
+      return PebsFelder.feld(name, label, { entity: domain ? { filter: { domain } } : {} }, hilfe, mehr);
+    }
+    static wahl(name, label, werte, hilfe, mehr = {}) {
+      return PebsFelder.feld(name, label, { select: { mode: "dropdown", options: werte.map(([value, text]) => ({ value: String(value), label: text })), ...mehr } }, hilfe);
+    }
+    static liste(name, label, titel, zweite, felder, hilfe) {
+      const fields = Object.fromEntries(felder.map((f) => [f.name, { label: f.label, selector: f.selector, ...(f.required ? { required: true } : {}) }]));
+      return PebsFelder.feld(name, label, { object: { multiple: true, label_field: titel, ...(zweite ? { description_field: zweite } : {}), fields } }, hilfe);
+    }
+    // Aufklappbare Gruppe; mit name liegen die Werte darin unter diesem Namen, sonst direkt in der Karte
+    static gruppe(name, title, icon, schema, offen = false) {
+      return { name: name || title, type: "expandable", title, icon, expanded: offen, schema, ...(name ? {} : { flatten: true }) };
+    }
+    static form(schema) {
+      return { schema, computeLabel: (s) => s.label || s.title || s.name, computeHelper: (s) => s.hilfe || "" };
+    }
+    // Geleerte Felder kommen als undefined – sie sollen den Standard der Karte nicht überschreiben
+    static sauber(c) { return Object.fromEntries(Object.entries(c || {}).filter(([, w]) => w !== undefined && w !== null)); }
+    static element(schema) {
+      if (!customElements.get("pebs-felder-editor")) customElements.define("pebs-felder-editor", class extends HTMLElement {
+        set hass(h) { this._h = h; if (this._f) this._f.hass = h; }
+        setConfig(c) {
+          this._c = c;
+          if (!this._f) {
+            const f = (this._f = document.createElement("ha-form"));
+            Object.assign(f, this.felder);
+            f.addEventListener("value-changed", (ev) => {
+              ev.stopPropagation();
+              this._c = { ...this._c, ...ev.detail.value };
+              for (const k of Object.keys(this._c)) if (this._c[k] === undefined) delete this._c[k];
+              f.data = this._c;
+              this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+            });
+            this.appendChild(f);
+          }
+          this._f.hass = this._h;
+          this._f.data = c;
+        }
+      });
+      const e = document.createElement("pebs-felder-editor");
+      e.felder = PebsFelder.form(schema);
+      return e;
+    }
+  }
+  // ------------------------------------------------------------------ Ende „Felder im Karten-Editor“
+
   class Karte extends HTMLElement {
+    static getConfigForm() {
+      const F = PebsFelder;
+      return F.form([
+        F.text("vorher_name", "Name für die Zeit vor dem DBLG1", "Leer = „Vorher“."),
+      ]);
+    }
+
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
@@ -649,7 +718,7 @@
           <li>Nur zur Übersicht, keine Grundlage für Therapieentscheidungen.</li></ul></details>`;
     }
     _hilfeAllgemein() {
-      return `<details class="pebs-hilfe" data-hilfe="allgemein"><summary>Wichtig zu wissen</summary><ul class="hin">
+      return `<details class="pebs-hilfe" data-hilfe="allgemein"><summary>Wichtig zu wissen</summary><ul class="hin"><li><b>Einstellungen in Feldern (neu in 3.16):</b> So änderst du, was die Karte zeigt: Dashboard bearbeiten (Stift oben rechts), dann bei der Karte „Bearbeiten“. Alles steht dort in Feldern, ohne Code.</li>
           <li><b>Fragezeichen über der Karte (neu in 3.15):</b> Alle Erklärungen stehen hinter dem Fragezeichen rechts über der Karte, grün umrandet; die Kopfzeile oder die Zeile unten schließt sie wieder. Das Zahnrad daneben zeigt die Schalter „Im Menü mitzählen“. Die Versionsnummer steht rechts in der Kopfzeile.</li>
           <li><b>Auf- und Zuklappen (neu in 3.15):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“.</li>
           <li><b>Volle Breite (neu in 3.14):</b> Die Karte nutzt immer die ganze Breite des Fensters – am Handy, am Tablet und am Rechner. Sie ist nicht mehr auf eine feste Breite begrenzt und steht nicht mehr schmal in der Mitte.</li>

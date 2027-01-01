@@ -262,3 +262,13 @@ Im Dashboard steht eine Karte, die allein auf einer Ansicht ist, in einer Ansich
 - Geprüft am 1.1.2027: `pytest`, Test-Browser (echtes Chrome, erfundene Daten, 420 px): Fragezeichen öffnet, bleibt nach dem
   Neuzeichnen offen, Zeile über Meldungen und Vergleich mit beiden Abschnitten und Version. Nicht geprüft: Bereiche verlauf,
   statistik, langzeit, technik im Bild, Karten mit echten Daten, echtes Home Assistant.
+
+## Felder im Karten-Editor (ab 3.16.0)
+
+- Wunsch des Nutzers (1.1.2027): alles im gewohnten Editor von Home Assistant in Feldern ändern, nie nur im Code.
+- Gemeinsamer Baustein `PebsFelder` (gleich in allen peBs-Karten): Karten geben `PebsFelder.form([...])` in `getConfigForm()`
+  zurück, Zeilen einer Entitäten-Karte `PebsFelder.element([...])` in `getConfigElement()`. Jede neue Einstellung dort eintragen.
+- Regeln: lange Listen ans Ende, Überschriften nach oben; keine Listen in Listen (flache Felder nehmen und in `setConfig`
+  umrechnen); Schalter nur so, dass „aus“ der Standard ist (`ohne_…`), weil ein fehlender Wert als „aus“ erscheint; Auswahlwerte
+  als Text. `PebsFelder.sauber(config)` vor dem Mischen mit Standardwerten, geleerte Felder kommen als `undefined`.
+- `ohne_hilfe: true` ersetzt im Editor das ältere `hilfe: false` (gilt weiter).

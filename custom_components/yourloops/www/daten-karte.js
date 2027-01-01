@@ -20,6 +20,7 @@
 
   const STATUS = { ok: "Verbunden", code_noetig: "Code nötig", anmeldung_noetig: "Anmeldung nötig", anmeldung_fehlgeschlagen: "Anmeldung fehlgeschlagen", keine_zugangsdaten: "Zugangsdaten fehlen", kein_patient: "Kein Patient freigegeben", kein_zugriff: "Kein Zugriff", fehler: "Fehler" };
 
+  const FELDER_NEU = "<b>Einstellungen in Feldern (neu in 3.16):</b> So änderst du, was die Karte zeigt: Dashboard bearbeiten (Stift oben rechts), dann bei der Karte „Bearbeiten“. Alles steht dort in Feldern, ohne Code.";
   const HK_NEU = "<b>Kleines Fragezeichen (neu in 3.15):</b> Diese Erklärung steht hinter dem kleinen grünen Fragezeichen rechts oben an der Karte. Tippen öffnet sie grün umrandet, ein zweiter Tipp oder „Zuklappen“ schließt sie. Aufklappbare Zeilen zeigen rechts einen Doppelpfeil und haben am Ende die Zeile „Zuklappen“.";
   const HILFE = {
     jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht mit Datum und Uhrzeit, wann zuletzt aktualisiert wurde, und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
@@ -552,7 +553,92 @@
   // Eingaben zum Reservoir: Entität mit dem bisherigen Wert, kleinster und größter Wert (wie number.py)
   const RES = { fuellstand: ["number.yourloops_reservoir_korrigieren", 0, 300], fuellmenge: ["number.yourloops_reservoir_fuellmenge", 20, 300] };
 
+  // ------------------------------------------------------------------ Felder im Karten-Editor (gleich in allen peBs-Karten)
+  // Macht alle Einstellungen einer Karte im Editor von Home Assistant als Felder änderbar, ohne Code. Karten geben
+  // PebsFelder.form([...]) in getConfigForm() zurück, Zeilen einer Entitäten-Karte PebsFelder.element([...]) in getConfigElement()
+  // (dort kennt Home Assistant getConfigForm nicht). Lange Listen immer ans Ende, Überschriften und Farben nach oben.
+  // Keine Listen in Listen: Home Assistant öffnet je Eintrag ein Fenster, ein zweites darin geht nicht zuverlässig.
+  class PebsFelder {
+    static feld(name, label, selector, hilfe = "", mehr = {}) { return { name, label, selector, hilfe, ...mehr }; }
+    static text(name, label, hilfe, mehr) { return PebsFelder.feld(name, label, { text: {} }, hilfe, mehr); }
+    static langtext(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiline: true } }, hilfe); }
+    static texte(name, label, hilfe) { return PebsFelder.feld(name, label, { text: { multiple: true } }, hilfe); }
+    static zahl(name, label, min, max, einheit, hilfe, step = 1) {
+      return PebsFelder.feld(name, label, { number: { min, max, step, mode: "box", ...(einheit ? { unit_of_measurement: einheit } : {}) } }, hilfe);
+    }
+    static schalter(name, label, hilfe) { return PebsFelder.feld(name, label, { boolean: {} }, hilfe); }
+    static symbol(name, label) { return PebsFelder.feld(name, label, { icon: {} }); }
+    static entitaet(name, label, domain, hilfe, mehr) {
+      return PebsFelder.feld(name, label, { entity: domain ? { filter: { domain } } : {} }, hilfe, mehr);
+    }
+    static wahl(name, label, werte, hilfe, mehr = {}) {
+      return PebsFelder.feld(name, label, { select: { mode: "dropdown", options: werte.map(([value, text]) => ({ value: String(value), label: text })), ...mehr } }, hilfe);
+    }
+    static liste(name, label, titel, zweite, felder, hilfe) {
+      const fields = Object.fromEntries(felder.map((f) => [f.name, { label: f.label, selector: f.selector, ...(f.required ? { required: true } : {}) }]));
+      return PebsFelder.feld(name, label, { object: { multiple: true, label_field: titel, ...(zweite ? { description_field: zweite } : {}), fields } }, hilfe);
+    }
+    // Aufklappbare Gruppe; mit name liegen die Werte darin unter diesem Namen, sonst direkt in der Karte
+    static gruppe(name, title, icon, schema, offen = false) {
+      return { name: name || title, type: "expandable", title, icon, expanded: offen, schema, ...(name ? {} : { flatten: true }) };
+    }
+    static form(schema) {
+      return { schema, computeLabel: (s) => s.label || s.title || s.name, computeHelper: (s) => s.hilfe || "" };
+    }
+    // Geleerte Felder kommen als undefined – sie sollen den Standard der Karte nicht überschreiben
+    static sauber(c) { return Object.fromEntries(Object.entries(c || {}).filter(([, w]) => w !== undefined && w !== null)); }
+    static element(schema) {
+      if (!customElements.get("pebs-felder-editor")) customElements.define("pebs-felder-editor", class extends HTMLElement {
+        set hass(h) { this._h = h; if (this._f) this._f.hass = h; }
+        setConfig(c) {
+          this._c = c;
+          if (!this._f) {
+            const f = (this._f = document.createElement("ha-form"));
+            Object.assign(f, this.felder);
+            f.addEventListener("value-changed", (ev) => {
+              ev.stopPropagation();
+              this._c = { ...this._c, ...ev.detail.value };
+              for (const k of Object.keys(this._c)) if (this._c[k] === undefined) delete this._c[k];
+              f.data = this._c;
+              this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._c }, bubbles: true, composed: true }));
+            });
+            this.appendChild(f);
+          }
+          this._f.hass = this._h;
+          this._f.data = c;
+        }
+      });
+      const e = document.createElement("pebs-felder-editor");
+      e.felder = PebsFelder.form(schema);
+      return e;
+    }
+  }
+  // ------------------------------------------------------------------ Ende „Felder im Karten-Editor“
+
   class Karte extends HTMLElement {
+    static getConfigForm() {
+      const F = PebsFelder;
+      return F.form([
+        F.wahl("bereich", "Was die Karte zeigt", [["kopf", "Kopfzeile mit Aktualisieren"], ["jetzt", "Jetzt"], ["heute", "Heute"], ["verlauf", "Verläufe"],
+          ["statistik", "Statistik"], ["langzeit", "Langzeitverlauf"], ["technik", "Technik"], ["einstellungen", "Einstellungen des Loops"], ["loopalarm", "Loop-Alarm"]]),
+        F.text("titel", "Überschrift", "Nur in der Kopfzeile. Leer = „YourLoops (DBLG1)“."),
+        F.schalter("ohne_hilfe", "Kein Fragezeichen mit Erklärung zeigen"),
+        F.gruppe("", "Nightscout (nur bei „Jetzt“)", "mdi:cloud-outline", [
+          F.entitaet("nightscout_iob", "Insulin aktiv laut Nightscout", "sensor"),
+          F.entitaet("nightscout_cob", "Kohlenhydrate aktiv laut Nightscout", "sensor"),
+        ]),
+        F.liste("diagramme", "Diagramme (nur bei „Verläufe“)", "name", "entity", [
+          F.text("name", "Name"),
+          F.entitaet("entity", "Entität", "sensor", "", { required: true }),
+          F.zahl("stunden", "Zeitraum (leer = 24)", 1, 240, "h"),
+          F.wahl("art", "Art", [["glukose", "Blutzucker (Farbe nach Bereich)"], ["stufen", "Stufen"], ["linie", "Linie"]]),
+          F.wahl("farbe", "Farbe (nicht bei Blutzucker)", [["blau", "Blau"], ["dunkel", "Dunkelorange"], ["grau", "Grau"], ["gruen", "Grün"], ["lila", "Lila"], ["orange", "Orange"], ["rot", "Rot"], ["tuerkis", "Türkis"]]),
+          F.symbol("icon", "Symbol"),
+          F.schalter("punkte", "Jede Messung als Punkt zeigen"),
+        ], "Je Eintrag eine Kachel. Ohne Eintrag: Glukose, Basalrate und Insulin aktiv."),
+      ]);
+    }
+
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
@@ -589,7 +675,7 @@
     setConfig(c) {
       const b = (c && c.bereich) || "jetzt";
       if (!BEREICHE.includes(b)) throw new Error("bereich: " + BEREICHE.join(", "));
-      this._c = { ...c, bereich: b }; this._vorher = null; this._vd = null;
+      this._c = { ...PebsFelder.sauber(c), bereich: b }; this._vorher = null; this._vd = null;
       if (this._h) this._zeichnen();
     }
     static getStubConfig() { return { bereich: "jetzt" }; }
@@ -1169,7 +1255,7 @@
       this._vorher = this._gelesen;
       // Erklärung (ab 3.15.0): kleines grünes Fragezeichen – im Kopf, in der Überschrift des Loop-Alarms, sonst in einer
       // schmalen Zeile rechts über dem Inhalt (die Karte steht mit je einem Bereich mehrfach im selben Tab)
-      const hk = this._c.hilfe === false || !HILFE[b] ? { knopf: "", text: "" } : this._hilfeK(b, "So funktioniert's", [...HILFE[b], ALLE, HK_NEU]);
+      const hk = this._c.hilfe === false || this._c.ohne_hilfe === true || !HILFE[b] ? { knopf: "", text: "" } : this._hilfeK(b, "So funktioniert's", [...HILFE[b], ALLE, FELDER_NEU, HK_NEU]);
       let mitte = inhalt, oben = hk.knopf ? `<div class="hk-zeile">${hk.knopf}</div>` : "";
       if (hk.knopf && b === "kopf" && mitte.includes('<div class="rechts">')) { mitte = mitte.replace(/<\/div><\/div>$/, `${hk.knopf}</div></div>`); oben = ""; }
       else if (hk.knopf && b === "loopalarm" && mitte.includes("</h3>")) { mitte = mitte.replace("</h3>", `</h3>${hk.knopf}`); oben = ""; }

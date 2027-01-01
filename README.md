@@ -15,6 +15,8 @@ and the same (unofficial) interface the YourLoops web app uses: glucose, insulin
 modes every 5 minutes, statistics for today/7/14 days and daily long-term statistics. Optionally uploads treatments
 to Nightscout. For display and analysis only – not a medical device. German user interface.*
 
+Alle Einstellungen der Karte lassen sich ab 3.16.0 im Karten-Editor von Home Assistant in Feldern ändern.
+
 ## Funktionen
 
 - **Gerät „YourLoops (DBLG1)“** mit rund 100 Entitäten (Präfix `sensor.yourloops_`, `binary_sensor.yourloops_`,
