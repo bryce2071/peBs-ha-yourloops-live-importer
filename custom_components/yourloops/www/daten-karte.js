@@ -20,6 +20,7 @@
 
   const STATUS = { ok: "Verbunden", code_noetig: "Code nötig", anmeldung_noetig: "Anmeldung nötig", anmeldung_fehlgeschlagen: "Anmeldung fehlgeschlagen", keine_zugangsdaten: "Zugangsdaten fehlen", kein_patient: "Kein Patient freigegeben", kein_zugriff: "Kein Zugriff", fehler: "Fehler" };
 
+  const HK_NEU = "<b>Kleines Fragezeichen (neu in 3.15):</b> Diese Erklärung steht hinter dem kleinen grünen Fragezeichen rechts oben an der Karte. Tippen öffnet sie grün umrandet, ein zweiter Tipp oder „Zuklappen“ schließt sie. Aufklappbare Zeilen zeigen rechts einen Doppelpfeil und haben am Ende die Zeile „Zuklappen“.";
   const HILFE = {
     jetzt: ["<b>Aktualisieren</b> (oben rechts) fragt YourLoops sofort ab. Der Pfeil dreht sich, bis die Antwort da ist, dann steht dort „Aktualisiert“ oder der Grund, warum es nicht ging. Links daneben steht mit Datum und Uhrzeit, wann zuletzt aktualisiert wurde, und von wann die Daten sind. <b>„Noch nichts Neues“</b> heißt: Der Abruf hat geklappt, aber YourLoops hat noch keinen neueren Wert. Von allein wird alle 5 Minuten abgerufen.",
       "Der große Kasten zeigt den letzten Wert aus YourLoops: grün = 70–180, orange = über 180, dunkelorange = über 250, rot = unter 70. Der Punkt auf dem Balken zeigt, wo der Wert im Bereich liegt. <b>Neu in 3.12:</b> Ist die letzte Messung älter als „Glukose gilt höchstens“ (Vorgabe 15 Minuten, einstellbar über die Entität number.yourloops_glukose_gueltig), steht hier „–“ statt eines alten Werts.",
@@ -129,7 +130,18 @@
   .saeulen{display:flex;align-items:flex-end;gap:2px;height:84px}.saeulen i{flex:1;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--blau) 42%,transparent)}.saeulen i.jetzt{background:var(--orange)}
   .liste{display:grid;gap:8px}.liste>div{display:flex;align-items:center;gap:10px;font-size:14px}.liste small{flex:none;width:78px;color:var(--t2);font-size:12px}.liste b{margin-left:auto;white-space:nowrap}
   details>summary{cursor:pointer;color:var(--primary-color);display:flex;align-items:center;gap:7px;list-style:none;min-height:32px;font-size:13px;--mdc-icon-size:18px}details>summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid var(--primary-color);border-radius:6px}
-  .hilfe{border:1px dashed var(--rand);border-radius:12px;padding:2px 12px}.hilfe ul{margin:2px 0 10px;padding-left:18px;font-size:13px;line-height:1.5}.hilfe li{margin-bottom:5px}
+  /* Kleines Fragezeichen am Abschnitt (gleich in allen peBs-Karten mit Abschnitts-Erklärungen) */
+  .hk-knopf { flex: none; align-self: center; width: 40px; height: 40px; margin: -9px -8px -9px auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--success-color, #43a047); cursor: pointer; display: inline-grid; place-items: center; font: inherit; vertical-align: middle; }
+  .hk-knopf ha-icon, h2 .hk-knopf ha-icon, h3 .hk-knopf ha-icon, h4 .hk-knopf ha-icon { --mdc-icon-size: 22px; color: var(--success-color, #43a047); }
+  .hk-knopf:hover, .hk-knopf:focus-visible { background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent); outline: none; }
+  .hk-kopf { display: flex; align-items: center; gap: 6px; }
+  .hk-text { margin: 6px 0 8px; border: 2px solid var(--success-color, #43a047); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--success-color, #43a047) 9%, var(--card-background-color, #fff)); font-weight: 400; text-align: left; }
+  .hk-text[hidden] { display: none; }
+  .hk-inhalt { padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--primary-text-color); }
+  .hk-inhalt ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; } .hk-inhalt p { margin: 6px 0 0; } .hk-inhalt b { font-weight: 600; }
+  .hk-zu { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; margin: 0; padding: 2px 12px; border: 0; border-radius: 0; background: var(--success-color, #43a047); color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; --mdc-icon-size: 16px; }
+  .hk-zu ha-icon { color: #fff; --mdc-icon-size: 16px; }
+  .hk-zeile{display:flex;justify-content:flex-end;min-height:22px;margin-bottom:-8px}.hk-zeile .hk-knopf{margin:-9px -4px}.kopf .hk-knopf{margin:0 -4px 0 0;border:0;min-height:0;padding:0}.lakopf .hk-knopf{margin:-9px 0}.alles>.hk-text{margin:0}
   .klein{font-size:12px;color:var(--t2)}
   /* Einstellungen */
   .gruppe{display:grid;gap:12px}.gruppe>h3{margin:8px 4px 0;font-size:18px;--mdc-icon-size:24px}.gruppe .breit{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
@@ -153,6 +165,96 @@
   .kns{display:flex;flex-wrap:wrap;gap:6px}.sp{font-size:12.5px;font-weight:600;color:var(--gruen);min-width:1em}.sp.warte{color:var(--orange);animation:lablink .8s ease-in-out infinite alternate}.sp.schlecht{color:var(--rot)}@keyframes lablink{to{opacity:.35}}@media (prefers-reduced-motion:reduce){.sp.warte{animation:none}}
   .ton{background:color-mix(in srgb,var(--blau) 10%,transparent);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px}.ton ol{margin:4px 0 0;padding-left:20px}
   @container (max-width:600px){.jetztk{grid-template-columns:repeat(2,minmax(0,1fr))}.jetztk .k{padding:11px}.jetztk .n{font-size:13px;flex-wrap:wrap;gap:8px}.jetztk .n small{margin-left:0;flex-basis:100%;text-align:left}.jetztk .w{font-size:21px;line-height:28px}.essen span{min-width:44px}.jetztk .drei{gap:3px}.jetztk .drei div{padding:5px 1px}.jetztk .drei b{font-size:14px}.jetztk .drei span{font-size:10.5px}.jetztk .urteil{font-size:11.5px}.jetztk .unter{flex-wrap:wrap}}`;
+
+  // ------------------------------------------------------------------ Auf- und Zuklappen (gleich in allen peBs-Karten)
+  // Jeder aufklappbare Bereich (<details>) zeigt rechts in seiner Überschrift einen Doppelpfeil als Markierung: nach unten =
+  // lässt sich aufklappen, nach oben = ist offen. Die ganze Zeile der Überschrift reagiert auf Tipp und Klick, ein Tipp auf
+  // eine offene Überschrift klappt den Bereich wieder zu. Ist ein Bereich offen, steht an seinem Ende die Zeile „Zuklappen“
+  // mit Doppelpfeil nach oben – auch sie reagiert auf ganzer Breite. Danach rollt die Überschrift wieder ins Bild, falls sie
+  // nach oben hinausgeschoben war. Am Aufbau der Karte ändert sich nichts: Pfeil und Zeile unten sind reine Gestaltung
+  // (::after), der Tipp auf die Zeile unten wird an der Wurzel abgefangen; die Karte erfährt das Zuklappen wie gewohnt über
+  // „toggle“. Ausnehmen: <details data-pebs-klapp="aus"> (z. B. Menüs, die nur wie ein Aufklapp-Bereich gebaut sind).
+  // Einbinden: PebsKlappen.anbinden(shadowRoot) – auch für Fenster mit eigener Wurzel; mehrfaches Anbinden schadet nicht.
+  class PebsKlappen {
+    static anbinden(wurzel) {
+      if (!wurzel) return null;
+      let k = PebsKlappen.gebunden.get(wurzel);
+      if (!k) {
+        k = new PebsKlappen(wurzel);
+        PebsKlappen.gebunden.set(wurzel, k);
+      }
+      return k;
+    }
+
+    constructor(wurzel) {
+      this.wurzel = wurzel;
+      try {
+        const blatt = new CSSStyleSheet();
+        blatt.replaceSync(PebsKlappen.stil());
+        wurzel.adoptedStyleSheets = [...(wurzel.adoptedStyleSheets || []), blatt];
+      } catch (e) {
+        return; // ältere Browser oder Tests ohne echtes DOM: ohne Pfeil und ohne Zeile unten
+      }
+      if (typeof wurzel.addEventListener !== "function") return;
+      wurzel.addEventListener("click", (e) => this.klick(e));
+    }
+
+    // Ein Klick, der den Bereich selbst trifft (nicht seinen Inhalt), und zwar in der Zeile ganz unten
+    klick(e) {
+      const d = e.target;
+      if (!d || d.localName !== "details" || !d.open || d.getAttribute("data-pebs-klapp") === "aus") return;
+      if (!PebsKlappen.inZeileUnten(d, e.clientY)) return;
+      e.preventDefault();
+      d.open = false;
+      const kopf = d.querySelector(":scope > summary") || d;
+      const zeigen = () => {
+        const r = kopf.getBoundingClientRect();
+        const hoehe = window.innerHeight || document.documentElement.clientHeight;
+        if (r.top < 64 || r.bottom > hoehe) kopf.scrollIntoView({ block: "center", behavior: "auto" });
+      };
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(zeigen);
+      else zeigen();
+    }
+
+    static inZeileUnten(d, y) {
+      const r = d.getBoundingClientRect();
+      let hoehe = 40, rand = 0;
+      try {
+        const zeile = getComputedStyle(d, "::after"), eigen = getComputedStyle(d);
+        const px = (v) => parseFloat(v) || 0;
+        hoehe = (px(zeile.height) || 20) + px(zeile.paddingTop) + px(zeile.paddingBottom) + px(zeile.borderTopWidth);
+        rand = px(eigen.paddingBottom) + px(eigen.borderBottomWidth);
+      } catch (e) {
+        /* dann mit den üblichen Maßen */
+      }
+      return y >= r.bottom - rand - hoehe - 1 && y <= r.bottom;
+    }
+
+    static pfeil(pfad) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#8a8a8a" d="${pfad}"/></svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    }
+
+    static stil() {
+      const K = `details:not([data-pebs-klapp="aus"])`;
+      const runter = PebsKlappen.pfeil("M16.59,5.59L18,7L12,13L6,7L7.41,5.59L12,10.17L16.59,5.59M16.59,11.59L18,13L12,19L6,13L7.41,11.59L12,16.17L16.59,11.59Z");
+      const hoch = PebsKlappen.pfeil("M7.41,18.41L6,17L12,11L18,17L16.59,18.41L12,13.83L7.41,18.41M7.41,12.41L6,11L12,5L18,11L16.59,12.41L12,7.83L7.41,12.41Z");
+      return `
+        ${K} > summary { cursor: pointer; list-style: none; position: relative; box-sizing: border-box; padding-right: 30px;
+          min-height: 28px; -webkit-tap-highlight-color: transparent; }
+        ${K} > summary::-webkit-details-marker { display: none; }
+        ${K} > summary::marker { content: ""; }
+        ${K} > summary::after { content: ""; position: absolute; right: 4px; top: 50%; width: 22px; height: 22px;
+          margin: -11px 0 0; padding: 0; border: 0; transform: none; background: ${runter} center / 22px 22px no-repeat; }
+        ${K}[open] > summary::after { background-image: ${hoch}; }
+        ${K}[open]::after { content: "Zuklappen"; display: block; box-sizing: content-box; height: 20px; line-height: 20px;
+          margin: 8px 0 0; padding: 10px 30px 10px 4px; border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+          color: var(--secondary-text-color, #727272); font-size: 13px; font-weight: 400; text-align: left; cursor: pointer;
+          background: ${hoch} right 4px center / 22px 22px no-repeat; -webkit-tap-highlight-color: transparent; }
+      `;
+    }
+  }
+  PebsKlappen.gebunden = new WeakMap();
 
   // ------------------------------------------------------------------ Animierter Aktualisieren-Knopf (gleich in allen peBs-Karten)
   // Knöpfe, die Daten neu holen, tragen data-pebs-ak. Gedrückt dreht sich das ⟳, ein Lichtstreifen läuft über den Knopf und
@@ -457,6 +559,7 @@
       this._offen = new Set();
       this._res = { fuellstand: { wert: null }, fuellmenge: { wert: null }, batterie: { wert: null } }; // Eingaben zum Reservoir, solange nicht gespeichert
       PebsAktualisieren.anbinden(this.shadowRoot);
+      PebsKlappen.anbinden(this.shadowRoot); // Doppelpfeil und Zeile „Zuklappen“ an allem Aufklappbaren
       const w = this.shadowRoot;
       const zeig = (ev) => {
         const k = ev.target.closest?.("[data-e]");
@@ -1006,7 +1109,7 @@
         + (laut ? `<div style="--f:var(--rot)">${icon("mdi:bullhorn-outline")}<b>nach ${min(e.erste_min + e.wdh_min * e.laut_ab)}</b>laut: ${ART[e.laut_art]}</div>` : "") + "</div>";
       const feld = (k) => { const [name, klein, , , , wert] = LA[k]; return `<div class="feld"><span>${name}<small>${klein}</small></span><div class="stepper"><button type="button" class="kn" data-la="${k}" data-r="-1" aria-label="${name}: weniger">−</button><b>${wert(e[k])}</b><button type="button" class="kn" data-la="${k}" data-r="1" aria-label="${name}: mehr">+</button></div></div>`; };
       const gewaehlt = e.handys.length ? e.handys : s.ziele, name = (h) => h.replace("mobile_app_", "").replace(/_/g, " ");
-      const zu = `<button type="button" class="kn" data-la="zu">${icon("mdi:chevron-up")}Zuklappen</button>`;
+      const zu = ""; // „Zuklappen“ kommt seit 3.15.0 vom Baustein PebsKlappen
       return `<div class="k"><div class="lakopf">${titel}${offen ? "" : sp}<button type="button" class="schalter" role="switch" aria-checked="${e.an}" aria-label="Loop-Alarm" data-la="an"></button></div>`
         + (e.an ? "" : `<div class="z" style="margin-top:6px">Ausgeschaltet – es kommt keine Nachricht, wenn der Loop steht.</div>`) + lage + (e.an ? stufen : "")
         + `<details data-d="la"${offen ? " open" : ""} style="margin-top:8px"><summary>${icon("mdi:cog-outline")}Zeiten, Ton und Handy einstellen</summary><div style="text-align:right">${zu}</div>`
@@ -1017,6 +1120,40 @@
         + `<div class="feld"><span>Handys<small>wohin die Nachricht geht</small></span><div class="kns">${s.handys.map((h) => knopf("handy", name(h), gewaehlt.includes(h) ? "mdi:check" : "", h, gewaehlt.includes(h))).join("")}</div></div>`
         + `<div class="feld"><span>Ausprobieren<small>schickt eine Probe an die gewählten Handys</small></span><div class="kns">${knopf("test", "Normale Stufe", "mdi:bell-outline", "leise")}${knopf("test", "Laute Stufe", "mdi:bullhorn-outline", "laut")}</div></div>`
         + `<div class="ton"><b>Eigenen Ton auswählen (einmal je Handy)</b><ol><li>Oben „Normale Stufe“ antippen, die Probe kommt aufs Handy.</li><li>Lange auf die Nachricht drücken, dann auf das Zahnrad bzw. „Einstellungen“.</li><li>Beim Kanal „${esc(s.kanaele[0])}“ den Ton auswählen.</li><li>Dasselbe mit „Laute Stufe“ für „${esc(s.kanaele[1])}“. Dort auf Wunsch auch „Bitte nicht stören“ übergehen lassen.</li></ol></div><div style="text-align:right;margin-top:10px">${zu}</div>${sp ? `<div class="lafest">${sp}</div>` : ""}</details></div>`;
+    }
+
+    /* Kleines Fragezeichen am Abschnitt (ab 3.15.0, Wunsch des Nutzers vom 31.12.2026, gleich in allen peBs-Karten mit
+       Abschnitts-Erklärungen): Die Erklärung eines einzelnen Abschnitts steht nicht oben hinter dem großen Fragezeichen,
+       sondern hinter einem kleinen grünen Fragezeichen rechts in der Überschrift des Abschnitts. Liefert { knopf, text }:
+       knopf gehört in die Überschrift, text direkt darunter. Tippen öffnet und schließt ohne Neuzeichnen; was offen ist,
+       bleibt beim Neuzeichnen offen (_hkOffen). */
+    _hilfeK(key, titel, punkte, nachsatz = "") {
+      const liste = (punkte || []).filter(Boolean);
+      if (!liste.length && !nachsatz) return { knopf: "", text: "" };
+      if (!this._hkOffen) {
+        this._hkOffen = new Set();
+        (this.shadowRoot || this).addEventListener("click", (ev) => {
+          const b = ev.target && ev.target.closest ? ev.target.closest("[data-hk]") : null;
+          if (!b) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const k = b.dataset.hk, auf = !this._hkOffen.has(k), wurzel = this.shadowRoot || this;
+          if (auf) this._hkOffen.add(k); else this._hkOffen.delete(k);
+          wurzel.querySelectorAll(".hk-knopf").forEach((x) => {
+            if (x.dataset.hk !== k) return;
+            x.classList.toggle("an", auf);
+            x.setAttribute("aria-expanded", String(auf));
+            const i = x.querySelector("ha-icon");
+            if (i) i.setAttribute("icon", auf ? "mdi:help-circle" : "mdi:help-circle-outline");
+          });
+          wurzel.querySelectorAll(".hk-text").forEach((x) => { if (x.dataset.hkText === k) x.hidden = !auf; });
+        }, true);
+      }
+      const auf = this._hkOffen.has(String(key));
+      const k = String(key).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const knopf = `<button type="button" class="hk-knopf${auf ? " an" : ""}" data-hk="${k}" aria-expanded="${auf}" aria-label="Erklärung: ${titel}" title="Erklärung: ${titel}"><ha-icon icon="${auf ? "mdi:help-circle" : "mdi:help-circle-outline"}"></ha-icon></button>`;
+      const text = `<div class="hk-text" data-hk-text="${k}"${auf ? "" : " hidden"}><div class="hk-inhalt"><ul>${liste.map((p) => `<li>${p}</li>`).join("")}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ""}</div><button type="button" class="hk-zu" data-hk="${k}"><ha-icon icon="mdi:chevron-up"></ha-icon>Zuklappen</button></div>`;
+      return { knopf, text };
     }
 
     // ---------------------------------------------------------------- Zeichnen
@@ -1030,8 +1167,13 @@
       this._gelesen = new Map();
       const b = this._c.bereich, inhalt = this[`_${b}`]();
       this._vorher = this._gelesen;
-      const hilfe = this._c.hilfe === false || !HILFE[b] ? "" : `<details class="hilfe" data-d="hilfe"${this._offen.has("hilfe") ? " open" : ""}><summary>${icon("mdi:help-circle-outline")}So funktioniert's</summary><ul>${[...HILFE[b], ALLE].map((x) => `<li>${x}</li>`).join("")}</ul></details>`;
-      const html = `<style>${CSS}</style><div class="alles">${inhalt}${hilfe}</div>`;
+      // Erklärung (ab 3.15.0): kleines grünes Fragezeichen – im Kopf, in der Überschrift des Loop-Alarms, sonst in einer
+      // schmalen Zeile rechts über dem Inhalt (die Karte steht mit je einem Bereich mehrfach im selben Tab)
+      const hk = this._c.hilfe === false || !HILFE[b] ? { knopf: "", text: "" } : this._hilfeK(b, "So funktioniert's", [...HILFE[b], ALLE, HK_NEU]);
+      let mitte = inhalt, oben = hk.knopf ? `<div class="hk-zeile">${hk.knopf}</div>` : "";
+      if (hk.knopf && b === "kopf" && mitte.includes('<div class="rechts">')) { mitte = mitte.replace(/<\/div><\/div>$/, `${hk.knopf}</div></div>`); oben = ""; }
+      else if (hk.knopf && b === "loopalarm" && mitte.includes("</h3>")) { mitte = mitte.replace("</h3>", `</h3>${hk.knopf}`); oben = ""; }
+      const html = `<style>${CSS}</style><div class="alles">${oben}${oben ? hk.text : ""}${mitte}${oben ? "" : hk.text}</div>`;
       if (html === this._html) return;
       const akt = this.shadowRoot.activeElement, fokus = akt?.id === "neu", la = akt?.dataset?.la, wohin = akt?.dataset?.r;
       this._html = html; this.shadowRoot.innerHTML = html;

@@ -243,3 +243,22 @@ Keine feste Höchstbreite (`max-width` in Pixeln) und kein `margin: 0 auto` am �
 äußerster Behälter). Begrenzt werden dürfen nur einzelne Teile im Inneren (Fenster, Hinweiszettel, Fließtext, einzelne Felder).
 Im Dashboard steht eine Karte, die allein auf einer Ansicht ist, in einer Ansicht vom Typ `panel` – eine Abschnitts-Ansicht
 (`sections`) begrenzt die Breite selbst. In der Karte zugeklappt erklärt („Volle Breite“).
+
+## Fragezeichen und Zahnrad (ab 3.15.0, gemeinsamer Baustein `PebsLeiste`)
+
+- Regel des Nutzers für alle peBs-Karten (30./31.12.2026): Erklärungen nur hinter einem Fragezeichen, Einstellungen nur hinter
+  einem Zahnrad, beide rechts über der Karte; Erklärungen einzelner Abschnitte hinter einem kleinen grünen Fragezeichen.
+- Bausteine `PebsKlappen` und `PebsLeiste` (unverändert aus peBs Familienaufgaben 1.25.0) stehen in `meldungen-karte.js` und
+  `vergleich-karte.js` vor „Animierter Aktualisieren-Knopf“; `daten-karte.js` hat nur `PebsKlappen`.
+- Meldungen und Vergleich (je allein in ihrem Tab, Gerüst wird nur einmal gebaut): `_plZeichnen()` nach dem Bauen und nach jedem
+  Laden (`schonen: true`), `hilfe` = [„Zu dieser Karte“, `_hilfeKarte()`], [„Allgemein“, `_hilfeAllgemein()`]. Die Version steht
+  in der Kopfzeile (`pebsVersion` aus der Antwort des Dienstes), `#ver` gibt es nicht mehr. Eigene Einstellungen haben die Karten
+  nicht; `pebsEinstellungenPlatz()` für die Schalter von „peBs Menü-Zahlen“.
+- Vergleich: eigene Pfeile (`.pf`) und eigene „Zuklappen“-Knöpfe sind weg – das macht `PebsKlappen`.
+- Daten-Karte (steht mit je einem `bereich` mehrfach im Tab „Diabetes-Daten“): kein `PebsLeiste`, sondern `_hilfeK` – kleines
+  grünes Fragezeichen in einer schmalen Zeile rechts über dem Inhalt (`.hk-zeile`), beim Loop-Alarm in dessen Überschrift.
+  `kopf` hat keine Erklärung. „Zeiten, Ton und Handy einstellen“ im Loop-Alarm bleibt im Kasten (gehört zu diesem Abschnitt).
+- Neue Erklärungen: Meldungen/Vergleich in `_hilfeKarte()`, Daten-Karte in `HILFE[bereich]`.
+- Geprüft am 1.1.2027: `pytest`, Test-Browser (echtes Chrome, erfundene Daten, 420 px): Fragezeichen öffnet, bleibt nach dem
+  Neuzeichnen offen, Zeile über Meldungen und Vergleich mit beiden Abschnitten und Version. Nicht geprüft: Bereiche verlauf,
+  statistik, langzeit, technik im Bild, Karten mit echten Daten, echtes Home Assistant.
